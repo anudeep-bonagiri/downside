@@ -1,5 +1,48 @@
 # Downside
 
-A puzzle game for anyone with a room: pinch any wall and it becomes the floor.
+Pinch any wall and it becomes the floor. A gravity puzzle played in the room you are sitting in, for PICO OS 6.
 
-Not built yet. This file describes only what runs, so it stays this short until something does.
+![A marble falling up the wall into a brass cup on the ceiling](docs/img/fall.jpg)
+
+The lights go down and your room is redrawn as a height map: thin lines, one every ten centimetres, measured from whatever is down. A glass marble is resting somewhere. A small brass cup is stuck to a wall, or the ceiling. Look at a surface, pinch, and that way becomes down. The lines let go, sweep out from the spot you touched, and settle the new way. The marble falls across the room.
+
+Drop it through the hoops and into the cup before you run out of turns. Every third puzzle, fifty marbles pour in and you can turn the room over as often as you like.
+
+![Fifty marbles pouring onto the ceiling](docs/img/pour.jpg)
+
+## Every puzzle is made from your room
+
+There are no levels in the app. The game reads the room mesh, finds its big flat faces, and pushes a marble-sized ball along each possible fall to see where it would stop. It searches those falls for a place that takes exactly the wanted number of turns, and puts the cup there. So each puzzle has an answer before you see it.
+
+`python3 game/prove.py` checks that. It lets the game play its own answers in two different emulator rooms, then solves the first puzzle with a real gaze and pinch. The recorded runs, including the ones that failed, are in [docs/PROOF.md](docs/PROOF.md).
+
+## Where PICO's SDK does the work
+
+| What | Where |
+|---|---|
+| Room mesh, live, with collision | [Room.kt](game/app/src/main/java/com/downside/game/Room.kt) `MeshTrackingManager` |
+| Planning falls against the real room | [Puzzle.kt](game/app/src/main/java/com/downside/game/Puzzle.kt) `rayCast`, `convexCast` |
+| Turning gravity while the game runs | [Gravity.kt](game/app/src/main/java/com/downside/game/Gravity.kt) `PhysicsWorldComponent` |
+| Gaze and pinch on the room itself | [Stage.kt](game/app/src/main/java/com/downside/game/Stage.kt) `detectSpatialTapGesture` |
+| The height lines, glass and light | [materials.py](game/tools/materials.py) writes the shader graphs, packed by PICO Spatial Editor |
+| Sound from the place that made it | [Sound.kt](game/app/src/main/java/com/downside/game/Sound.kt) `ObjectAudioComponent` |
+
+Every sound is made by [sounds.py](game/tools/sounds.py) from sine waves and noise. Nothing is recorded or borrowed.
+
+## Run it
+
+You need the PICO Spatial SDK 6.3, PICO Spatial Editor and a running PICO emulator (`pico-cli emulator start`), plus Android Studio for its Java.
+
+```
+bash game/run.sh            # debug build: build, install, launch
+bash game/run-release.sh    # the build people should play
+python3 game/prove.py       # needs the debug build, takes about two minutes
+```
+
+In the emulator, the first pinch after moving the pointer can use the old gaze. Pinch again if the wrong wall answers.
+
+## Limits
+
+- It has only been run in the PICO emulator, not on a headset.
+- In a very large space, like the emulator's courtyard, puzzles are one turn long.
+- The room reader in `Room.kt` started from PICO's SpatialMesh sample (Apache 2.0). The notice is in the file.
