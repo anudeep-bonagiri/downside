@@ -40,6 +40,8 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         look.setParameter("Front", 100f)
         look.setParameter("Dusk", 0f)
         look.setParameter("Ink", 0f)
+        look.setParameter("OldInk", 0f)
+        look.setParameter("NewInk", 0f)
     }
 
     /** Heights are measured from the surface that will be the ground, seen from [from]. */
@@ -56,8 +58,17 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         }
     }
 
+    /** False until the first pinch: the player's own hand draws the lines on the room. */
+    var drawn = false
+        private set
+    private var mark = 0f
+
     fun turn(to: Vector3, touch: Vector3, from: Vector3) {
         if (turning) return
+        look.setParameter("OldInk", if (drawn) 1f else 0f)
+        look.setParameter("NewInk", 1f)
+        drawn = true
+        mark = 1f
         look.setParameter("OldDown", down)
         look.setParameter("OldGround", ground(down, from))
         look.setParameter("NewDown", to)
@@ -74,6 +85,8 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         dusk += (duskGoal - dusk) * minOf(1f, dt * 1.6f)
         look.setParameter("Dusk", dusk)
         look.setParameter("Ink", minOf(1f, dusk * 2f))
+        mark = maxOf(0.30f, mark - dt * 0.35f)
+        look.setParameter("Mark", if (drawn) mark else 0f)
         val to = next ?: return
         val before = clock
         clock += dt

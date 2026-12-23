@@ -34,7 +34,13 @@ def Xform "Root"
         float inputs:LampOn = 0.0
         float3 inputs:Eye = (0.0, 1.6, 0.0)
         float3 inputs:WordsWay = (0.0, -0.35, -0.94)
-        token outputs:mtlx:surface.connect = </Root/Contour/n223_unlit.outputs:out>
+        float inputs:OldInk = 1.0
+        float inputs:NewInk = 1.0
+        float inputs:Loud = 1.0
+        float inputs:Mark = 0.0
+        float inputs:Joy = 0.0
+        float inputs:JoyOn = 0.0
+        token outputs:mtlx:surface.connect = </Root/Contour/n271_unlit.outputs:out>
 
         def Shader "n0_position"
         {
@@ -111,617 +117,308 @@ def Xform "Root"
             float outputs:out
         }
 
-        def Shader "n10_ddx"
-        {
-            uniform token info:id = "ND_ddx_float"
-            float inputs:x.connect = </Root/Contour/n9_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n11_absval"
-        {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n10_ddx.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n12_ddy"
-        {
-            uniform token info:id = "ND_ddy_float"
-            float inputs:y.connect = </Root/Contour/n9_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n13_absval"
-        {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n12_ddy.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n14_add"
+        def Shader "n10_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n11_absval.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n13_absval.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n9_subtract.outputs:out>
+            float inputs:in2 = 0.0
+            float outputs:out
+        }
+
+        def Shader "n11_ddx"
+        {
+            uniform token info:id = "ND_ddx_float"
+            float inputs:x.connect = </Root/Contour/n10_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n12_absval"
+        {
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n11_ddx.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n13_ddy"
+        {
+            uniform token info:id = "ND_ddy_float"
+            float inputs:y.connect = </Root/Contour/n10_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n14_absval"
+        {
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n13_ddy.outputs:out>
             float outputs:out
         }
 
         def Shader "n15_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n14_add.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n12_absval.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n14_absval.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n16_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n15_add.outputs:out>
             float inputs:in2 = 1e-06
             float outputs:out
         }
 
-        def Shader "n16_divide"
+        def Shader "n17_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n15_add.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n16_add.outputs:out>
             float inputs:in2.connect = </Root/Contour/n6_add.outputs:out>
             float outputs:out
         }
 
-        def Shader "n17_smoothstep"
+        def Shader "n18_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n16_divide.outputs:out>
+            float inputs:in.connect = </Root/Contour/n17_divide.outputs:out>
             float inputs:low = 0.06
             float inputs:high = 0.22
             float outputs:out
         }
 
-        def Shader "n18_divide"
+        def Shader "n19_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n9_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n10_add.outputs:out>
             float inputs:in2 = 0.1
             float outputs:out
         }
 
-        def Shader "n19_add"
+        def Shader "n20_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n18_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n19_divide.outputs:out>
             float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n20_fractional"
+        def Shader "n21_fractional"
         {
             uniform token info:id = "ND_fractional_float"
-            float inputs:in.connect = </Root/Contour/n19_add.outputs:out>
+            float inputs:in.connect = </Root/Contour/n20_add.outputs:out>
             float outputs:out
         }
 
-        def Shader "n21_subtract"
+        def Shader "n22_subtract"
         {
             uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n20_fractional.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n21_fractional.outputs:out>
             float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n22_absval"
+        def Shader "n23_absval"
         {
             uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n21_subtract.outputs:out>
+            float inputs:in.connect = </Root/Contour/n22_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n23_divide"
+        def Shader "n24_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n15_add.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n16_add.outputs:out>
             float inputs:in2 = 0.1
             float outputs:out
         }
 
-        def Shader "n24_smoothstep"
+        def Shader "n25_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n23_divide.outputs:out>
+            float inputs:in.connect = </Root/Contour/n24_divide.outputs:out>
             float inputs:low = 0.22
             float inputs:high = 0.5
             float outputs:out
         }
 
-        def Shader "n25_subtract"
+        def Shader "n26_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n24_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n26_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n23_divide.outputs:out>
-            float inputs:in2 = 0.35
+            float inputs:in2.connect = </Root/Contour/n25_smoothstep.outputs:out>
             float outputs:out
         }
 
         def Shader "n27_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n23_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n24_divide.outputs:out>
+            float inputs:in2 = 0.35
+            float outputs:out
+        }
+
+        def Shader "n28_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n24_divide.outputs:out>
             float inputs:in2 = 1.35
             float outputs:out
         }
 
-        def Shader "n28_smoothstep"
+        def Shader "n29_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n22_absval.outputs:out>
-            float inputs:low.connect = </Root/Contour/n26_multiply.outputs:out>
-            float inputs:high.connect = </Root/Contour/n27_multiply.outputs:out>
+            float inputs:in.connect = </Root/Contour/n23_absval.outputs:out>
+            float inputs:low.connect = </Root/Contour/n27_multiply.outputs:out>
+            float inputs:high.connect = </Root/Contour/n28_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n29_subtract"
+        def Shader "n30_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n28_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n30_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n29_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n25_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n29_smoothstep.outputs:out>
             float outputs:out
         }
 
         def Shader "n31_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n30_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n30_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n26_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n32_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n31_multiply.outputs:out>
             float inputs:in2 = 0.42
             float outputs:out
         }
 
-        def Shader "n32_divide"
+        def Shader "n33_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n9_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n10_add.outputs:out>
             float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n33_add"
+        def Shader "n34_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n32_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n33_divide.outputs:out>
             float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n34_fractional"
+        def Shader "n35_fractional"
         {
             uniform token info:id = "ND_fractional_float"
-            float inputs:in.connect = </Root/Contour/n33_add.outputs:out>
+            float inputs:in.connect = </Root/Contour/n34_add.outputs:out>
             float outputs:out
         }
 
-        def Shader "n35_subtract"
+        def Shader "n36_subtract"
         {
             uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n34_fractional.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n35_fractional.outputs:out>
             float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n36_absval"
+        def Shader "n37_absval"
         {
             uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n35_subtract.outputs:out>
+            float inputs:in.connect = </Root/Contour/n36_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n37_divide"
+        def Shader "n38_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n15_add.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n16_add.outputs:out>
             float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n38_smoothstep"
+        def Shader "n39_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n37_divide.outputs:out>
+            float inputs:in.connect = </Root/Contour/n38_divide.outputs:out>
             float inputs:low = 0.22
             float inputs:high = 0.5
             float outputs:out
         }
 
-        def Shader "n39_subtract"
+        def Shader "n40_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n38_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n40_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n37_divide.outputs:out>
-            float inputs:in2 = 0.9
+            float inputs:in2.connect = </Root/Contour/n39_smoothstep.outputs:out>
             float outputs:out
         }
 
         def Shader "n41_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n37_divide.outputs:out>
-            float inputs:in2 = 1.9
-            float outputs:out
-        }
-
-        def Shader "n42_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n36_absval.outputs:out>
-            float inputs:low.connect = </Root/Contour/n40_multiply.outputs:out>
-            float inputs:high.connect = </Root/Contour/n41_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n43_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n42_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n44_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n43_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n39_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n45_max"
-        {
-            uniform token info:id = "ND_max_float"
-            float inputs:in1.connect = </Root/Contour/n31_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n44_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n46_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n45_max.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n17_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n47_dotproduct"
-        {
-            uniform token info:id = "ND_dotproduct_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n0_position.outputs:out>
-            float3 inputs:in2.connect = </Root/Contour.inputs:NewDown>
-            float outputs:out
-        }
-
-        def Shader "n48_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n47_dotproduct.outputs:out>
-            float inputs:in2 = -1.0
-            float outputs:out
-        }
-
-        def Shader "n49_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n48_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:NewGround>
-            float outputs:out
-        }
-
-        def Shader "n50_ddx"
-        {
-            uniform token info:id = "ND_ddx_float"
-            float inputs:x.connect = </Root/Contour/n49_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n51_absval"
-        {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n50_ddx.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n52_ddy"
-        {
-            uniform token info:id = "ND_ddy_float"
-            float inputs:y.connect = </Root/Contour/n49_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n53_absval"
-        {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n52_ddy.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n54_add"
-        {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n51_absval.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n53_absval.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n55_add"
-        {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n54_add.outputs:out>
-            float inputs:in2 = 1e-06
-            float outputs:out
-        }
-
-        def Shader "n56_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n55_add.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n6_add.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n57_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n56_divide.outputs:out>
-            float inputs:low = 0.06
-            float inputs:high = 0.22
-            float outputs:out
-        }
-
-        def Shader "n58_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n49_subtract.outputs:out>
-            float inputs:in2 = 0.1
-            float outputs:out
-        }
-
-        def Shader "n59_add"
-        {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n58_divide.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n60_fractional"
-        {
-            uniform token info:id = "ND_fractional_float"
-            float inputs:in.connect = </Root/Contour/n59_add.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n61_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n60_fractional.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n62_absval"
-        {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n61_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n63_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n55_add.outputs:out>
-            float inputs:in2 = 0.1
-            float outputs:out
-        }
-
-        def Shader "n64_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n63_divide.outputs:out>
-            float inputs:low = 0.22
-            float inputs:high = 0.5
-            float outputs:out
-        }
-
-        def Shader "n65_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n64_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n66_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n63_divide.outputs:out>
-            float inputs:in2 = 0.35
-            float outputs:out
-        }
-
-        def Shader "n67_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n63_divide.outputs:out>
-            float inputs:in2 = 1.35
-            float outputs:out
-        }
-
-        def Shader "n68_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n62_absval.outputs:out>
-            float inputs:low.connect = </Root/Contour/n66_multiply.outputs:out>
-            float inputs:high.connect = </Root/Contour/n67_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n69_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n68_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n70_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n69_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n65_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n71_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n70_multiply.outputs:out>
-            float inputs:in2 = 0.42
-            float outputs:out
-        }
-
-        def Shader "n72_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n49_subtract.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n73_add"
-        {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n72_divide.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n74_fractional"
-        {
-            uniform token info:id = "ND_fractional_float"
-            float inputs:in.connect = </Root/Contour/n73_add.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n75_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n74_fractional.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n76_absval"
-        {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n75_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n77_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n55_add.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n78_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n77_divide.outputs:out>
-            float inputs:low = 0.22
-            float inputs:high = 0.5
-            float outputs:out
-        }
-
-        def Shader "n79_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n78_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n80_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n77_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n38_divide.outputs:out>
             float inputs:in2 = 0.9
             float outputs:out
         }
 
-        def Shader "n81_multiply"
+        def Shader "n42_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n77_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n38_divide.outputs:out>
             float inputs:in2 = 1.9
             float outputs:out
         }
 
-        def Shader "n82_smoothstep"
+        def Shader "n43_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n76_absval.outputs:out>
-            float inputs:low.connect = </Root/Contour/n80_multiply.outputs:out>
-            float inputs:high.connect = </Root/Contour/n81_multiply.outputs:out>
+            float inputs:in.connect = </Root/Contour/n37_absval.outputs:out>
+            float inputs:low.connect = </Root/Contour/n41_multiply.outputs:out>
+            float inputs:high.connect = </Root/Contour/n42_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n83_subtract"
+        def Shader "n44_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n82_smoothstep.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n43_smoothstep.outputs:out>
             float outputs:out
         }
 
-        def Shader "n84_multiply"
+        def Shader "n45_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n83_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n79_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n44_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n40_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n85_max"
+        def Shader "n46_max"
         {
             uniform token info:id = "ND_max_float"
-            float inputs:in1.connect = </Root/Contour/n71_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n84_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n32_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n45_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n86_multiply"
+        def Shader "n47_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n85_max.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n57_smoothstep.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n46_max.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n18_smoothstep.outputs:out>
             float outputs:out
         }
 
-        def Shader "n87_distance"
+        def Shader "n48_distance"
         {
             uniform token info:id = "ND_distance_vector3"
             float3 inputs:in1.connect = </Root/Contour/n0_position.outputs:out>
@@ -729,20 +426,325 @@ def Xform "Root"
             float outputs:out
         }
 
-        def Shader "n88_subtract"
+        def Shader "n49_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1.connect = </Root/Contour.inputs:Front>
-            float inputs:in2 = 0.25
+            float inputs:in2.connect = </Root/Contour/n48_distance.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n50_max"
+        {
+            uniform token info:id = "ND_max_float"
+            float inputs:in1.connect = </Root/Contour/n49_subtract.outputs:out>
+            float inputs:in2 = 0.0
+            float outputs:out
+        }
+
+        def Shader "n51_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n50_max.outputs:out>
+            float inputs:in2 = 16.0
+            float outputs:out
+        }
+
+        def Shader "n52_sin"
+        {
+            uniform token info:id = "ND_sin_float"
+            float inputs:in.connect = </Root/Contour/n51_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n53_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n50_max.outputs:out>
+            float inputs:in2 = -2.6
+            float outputs:out
+        }
+
+        def Shader "n54_exp"
+        {
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n53_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n55_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n52_sin.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n54_exp.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n56_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n55_multiply.outputs:out>
+            float inputs:in2 = 0.05
+            float outputs:out
+        }
+
+        def Shader "n57_dotproduct"
+        {
+            uniform token info:id = "ND_dotproduct_vector3"
+            float3 inputs:in1.connect = </Root/Contour/n0_position.outputs:out>
+            float3 inputs:in2.connect = </Root/Contour.inputs:NewDown>
+            float outputs:out
+        }
+
+        def Shader "n58_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n57_dotproduct.outputs:out>
+            float inputs:in2 = -1.0
+            float outputs:out
+        }
+
+        def Shader "n59_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n58_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:NewGround>
+            float outputs:out
+        }
+
+        def Shader "n60_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n59_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n56_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n61_ddx"
+        {
+            uniform token info:id = "ND_ddx_float"
+            float inputs:x.connect = </Root/Contour/n60_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n62_absval"
+        {
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n61_ddx.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n63_ddy"
+        {
+            uniform token info:id = "ND_ddy_float"
+            float inputs:y.connect = </Root/Contour/n60_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n64_absval"
+        {
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n63_ddy.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n65_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n62_absval.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n64_absval.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n66_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n65_add.outputs:out>
+            float inputs:in2 = 1e-06
+            float outputs:out
+        }
+
+        def Shader "n67_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n66_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n6_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n68_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n67_divide.outputs:out>
+            float inputs:low = 0.06
+            float inputs:high = 0.22
+            float outputs:out
+        }
+
+        def Shader "n69_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n60_add.outputs:out>
+            float inputs:in2 = 0.1
+            float outputs:out
+        }
+
+        def Shader "n70_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n69_divide.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }
+
+        def Shader "n71_fractional"
+        {
+            uniform token info:id = "ND_fractional_float"
+            float inputs:in.connect = </Root/Contour/n70_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n72_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n71_fractional.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }
+
+        def Shader "n73_absval"
+        {
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n72_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n74_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n66_add.outputs:out>
+            float inputs:in2 = 0.1
+            float outputs:out
+        }
+
+        def Shader "n75_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n74_divide.outputs:out>
+            float inputs:low = 0.22
+            float inputs:high = 0.5
+            float outputs:out
+        }
+
+        def Shader "n76_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n75_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n77_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n74_divide.outputs:out>
+            float inputs:in2 = 0.35
+            float outputs:out
+        }
+
+        def Shader "n78_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n74_divide.outputs:out>
+            float inputs:in2 = 1.35
+            float outputs:out
+        }
+
+        def Shader "n79_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n73_absval.outputs:out>
+            float inputs:low.connect = </Root/Contour/n77_multiply.outputs:out>
+            float inputs:high.connect = </Root/Contour/n78_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n80_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n79_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n81_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n80_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n76_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n82_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n81_multiply.outputs:out>
+            float inputs:in2 = 0.42
+            float outputs:out
+        }
+
+        def Shader "n83_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n60_add.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }
+
+        def Shader "n84_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n83_divide.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }
+
+        def Shader "n85_fractional"
+        {
+            uniform token info:id = "ND_fractional_float"
+            float inputs:in.connect = </Root/Contour/n84_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n86_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n85_fractional.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }
+
+        def Shader "n87_absval"
+        {
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n86_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n88_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n66_add.outputs:out>
+            float inputs:in2 = 0.5
             float outputs:out
         }
 
         def Shader "n89_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n87_distance.outputs:out>
-            float inputs:low.connect = </Root/Contour/n88_subtract.outputs:out>
-            float inputs:high.connect = </Root/Contour.inputs:Front>
+            float inputs:in.connect = </Root/Contour/n88_divide.outputs:out>
+            float inputs:low = 0.22
+            float inputs:high = 0.5
             float outputs:out
         }
 
@@ -754,25 +756,123 @@ def Xform "Root"
             float outputs:out
         }
 
-        def Shader "n91_mix"
+        def Shader "n91_multiply"
         {
-            uniform token info:id = "ND_mix_float"
-            float inputs:bg.connect = </Root/Contour/n46_multiply.outputs:out>
-            float inputs:fg.connect = </Root/Contour/n86_multiply.outputs:out>
-            float inputs:mix.connect = </Root/Contour/n90_subtract.outputs:out>
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n88_divide.outputs:out>
+            float inputs:in2 = 0.9
             float outputs:out
         }
 
-        def Shader "n92_mix"
+        def Shader "n92_multiply"
         {
-            uniform token info:id = "ND_mix_float"
-            float inputs:bg.connect = </Root/Contour/n9_subtract.outputs:out>
-            float inputs:fg.connect = </Root/Contour/n49_subtract.outputs:out>
-            float inputs:mix.connect = </Root/Contour/n90_subtract.outputs:out>
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n88_divide.outputs:out>
+            float inputs:in2 = 1.9
             float outputs:out
         }
 
-        def Shader "n93_distance"
+        def Shader "n93_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n87_absval.outputs:out>
+            float inputs:low.connect = </Root/Contour/n91_multiply.outputs:out>
+            float inputs:high.connect = </Root/Contour/n92_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n94_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n93_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n95_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n94_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n90_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n96_max"
+        {
+            uniform token info:id = "ND_max_float"
+            float inputs:in1.connect = </Root/Contour/n82_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n95_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n97_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n96_max.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n68_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n98_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour.inputs:Front>
+            float inputs:in2 = 0.25
+            float outputs:out
+        }
+
+        def Shader "n99_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n48_distance.outputs:out>
+            float inputs:low.connect = </Root/Contour/n98_subtract.outputs:out>
+            float inputs:high.connect = </Root/Contour.inputs:Front>
+            float outputs:out
+        }
+
+        def Shader "n100_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n99_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n101_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n47_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:OldInk>
+            float outputs:out
+        }
+
+        def Shader "n102_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n97_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:NewInk>
+            float outputs:out
+        }
+
+        def Shader "n103_mix"
+        {
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg.connect = </Root/Contour/n101_multiply.outputs:out>
+            float inputs:fg.connect = </Root/Contour/n102_multiply.outputs:out>
+            float inputs:mix.connect = </Root/Contour/n100_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n104_mix"
+        {
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg.connect = </Root/Contour/n10_add.outputs:out>
+            float inputs:fg.connect = </Root/Contour/n60_add.outputs:out>
+            float inputs:mix.connect = </Root/Contour/n100_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n105_distance"
         {
             uniform token info:id = "ND_distance_vector3"
             float3 inputs:in1.connect = </Root/Contour/n0_position.outputs:out>
@@ -780,30 +880,30 @@ def Xform "Root"
             float outputs:out
         }
 
-        def Shader "n94_multiply"
+        def Shader "n106_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n93_distance.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n105_distance.outputs:out>
             float inputs:in2 = -0.55
             float outputs:out
         }
 
-        def Shader "n95_exp"
+        def Shader "n107_exp"
         {
             uniform token info:id = "ND_exp_float"
-            float inputs:in.connect = </Root/Contour/n94_multiply.outputs:out>
+            float inputs:in.connect = </Root/Contour/n106_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n96_multiply"
+        def Shader "n108_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n95_exp.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n107_exp.outputs:out>
             float inputs:in2.connect = </Root/Contour.inputs:LampOn>
             float outputs:out
         }
 
-        def Shader "n97_distance"
+        def Shader "n109_distance"
         {
             uniform token info:id = "ND_distance_vector3"
             float3 inputs:in1.connect = </Root/Contour/n0_position.outputs:out>
@@ -811,47 +911,47 @@ def Xform "Root"
             float outputs:out
         }
 
-        def Shader "n98_multiply"
+        def Shader "n110_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n97_distance.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n109_distance.outputs:out>
             float inputs:in2 = -0.55
             float outputs:out
         }
 
-        def Shader "n99_exp"
+        def Shader "n111_exp"
         {
             uniform token info:id = "ND_exp_float"
-            float inputs:in.connect = </Root/Contour/n98_multiply.outputs:out>
+            float inputs:in.connect = </Root/Contour/n110_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n100_multiply"
+        def Shader "n112_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n99_exp.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n111_exp.outputs:out>
             float inputs:in2.connect = </Root/Contour.inputs:BeaconOn>
             float outputs:out
         }
 
-        def Shader "n101_add"
+        def Shader "n113_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n96_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n100_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n108_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n112_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n102_clamp"
+        def Shader "n114_clamp"
         {
             uniform token info:id = "ND_clamp_float"
-            float inputs:in.connect = </Root/Contour/n101_add.outputs:out>
+            float inputs:in.connect = </Root/Contour/n113_add.outputs:out>
             float inputs:low = 0.0
             float inputs:high = 1.0
             float outputs:out
         }
 
-        def Shader "n103_subtract"
+        def Shader "n115_subtract"
         {
             uniform token info:id = "ND_subtract_vector3"
             float3 inputs:in1.connect = </Root/Contour/n0_position.outputs:out>
@@ -859,22 +959,22 @@ def Xform "Root"
             float3 outputs:out
         }
 
-        def Shader "n104_normalize"
+        def Shader "n116_normalize"
         {
             uniform token info:id = "ND_normalize_vector3"
-            float3 inputs:in.connect = </Root/Contour/n103_subtract.outputs:out>
+            float3 inputs:in.connect = </Root/Contour/n115_subtract.outputs:out>
             float3 outputs:out
         }
 
-        def Shader "n105_subtract"
+        def Shader "n117_subtract"
         {
             uniform token info:id = "ND_subtract_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n104_normalize.outputs:out>
+            float3 inputs:in1.connect = </Root/Contour/n116_normalize.outputs:out>
             float3 inputs:in2.connect = </Root/Contour.inputs:WordsWay>
             float3 outputs:out
         }
 
-        def Shader "n106_combine3"
+        def Shader "n118_combine3"
         {
             uniform token info:id = "ND_combine3_vector3"
             float inputs:in1 = 0.0
@@ -883,30 +983,30 @@ def Xform "Root"
             float3 outputs:out
         }
 
-        def Shader "n107_dotproduct"
+        def Shader "n119_dotproduct"
         {
             uniform token info:id = "ND_dotproduct_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n105_subtract.outputs:out>
-            float3 inputs:in2.connect = </Root/Contour/n106_combine3.outputs:out>
+            float3 inputs:in1.connect = </Root/Contour/n117_subtract.outputs:out>
+            float3 inputs:in2.connect = </Root/Contour/n118_combine3.outputs:out>
             float outputs:out
         }
 
-        def Shader "n108_add"
+        def Shader "n120_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n107_dotproduct.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n119_dotproduct.outputs:out>
             float inputs:in2 = 0.028
             float outputs:out
         }
 
-        def Shader "n109_absval"
+        def Shader "n121_absval"
         {
             uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n108_add.outputs:out>
+            float inputs:in.connect = </Root/Contour/n120_add.outputs:out>
             float outputs:out
         }
 
-        def Shader "n110_combine3"
+        def Shader "n122_combine3"
         {
             uniform token info:id = "ND_combine3_vector3"
             float inputs:in1 = 1.0
@@ -915,246 +1015,148 @@ def Xform "Root"
             float3 outputs:out
         }
 
-        def Shader "n111_multiply"
+        def Shader "n123_multiply"
         {
             uniform token info:id = "ND_multiply_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n105_subtract.outputs:out>
-            float3 inputs:in2.connect = </Root/Contour/n110_combine3.outputs:out>
+            float3 inputs:in1.connect = </Root/Contour/n117_subtract.outputs:out>
+            float3 inputs:in2.connect = </Root/Contour/n122_combine3.outputs:out>
             float3 outputs:out
         }
 
-        def Shader "n112_magnitude"
+        def Shader "n124_magnitude"
         {
             uniform token info:id = "ND_magnitude_vector3"
-            float3 inputs:in.connect = </Root/Contour/n111_multiply.outputs:out>
+            float3 inputs:in.connect = </Root/Contour/n123_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n113_smoothstep"
+        def Shader "n125_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n109_absval.outputs:out>
+            float inputs:in.connect = </Root/Contour/n121_absval.outputs:out>
             float inputs:low = 0.065
             float inputs:high = 0.1
             float outputs:out
         }
 
-        def Shader "n114_subtract"
+        def Shader "n126_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n113_smoothstep.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n125_smoothstep.outputs:out>
             float outputs:out
         }
 
-        def Shader "n115_smoothstep"
+        def Shader "n127_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n112_magnitude.outputs:out>
+            float inputs:in.connect = </Root/Contour/n124_magnitude.outputs:out>
             float inputs:low = 0.28
             float inputs:high = 0.42
             float outputs:out
         }
 
-        def Shader "n116_subtract"
+        def Shader "n128_subtract"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n115_smoothstep.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n127_smoothstep.outputs:out>
             float outputs:out
         }
 
-        def Shader "n117_multiply"
+        def Shader "n129_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n114_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n116_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n126_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n128_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n118_mix"
-        {
-            uniform token info:id = "ND_mix_float"
-            float inputs:bg = 0.42
-            float inputs:fg = 1.15
-            float inputs:mix.connect = </Root/Contour/n102_clamp.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n119_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n91_mix.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n118_mix.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n120_subtract"
+        def Shader "n130_subtract"
         {
             uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n117_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n109_distance.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:Joy>
             float outputs:out
         }
 
-        def Shader "n121_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n119_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n120_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n122_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n92_mix.outputs:out>
-            float inputs:low = 0.1
-            float inputs:high = 3.2
-            float outputs:out
-        }
-
-        def Shader "n123_mix"
-        {
-            uniform token info:id = "ND_mix_color3"
-            color3f inputs:bg = (1.0, 0.34, 0.06)
-            color3f inputs:fg = (0.93, 0.88, 0.8)
-            float inputs:mix.connect = </Root/Contour/n122_smoothstep.outputs:out>
-            color3f outputs:out
-        }
-
-        def Shader "n124_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n87_distance.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:Front>
-            float outputs:out
-        }
-
-        def Shader "n125_divide"
+        def Shader "n131_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n124_subtract.outputs:out>
-            float inputs:in2 = 0.028
+            float inputs:in1.connect = </Root/Contour/n130_subtract.outputs:out>
+            float inputs:in2 = 0.22
             float outputs:out
         }
 
-        def Shader "n126_multiply"
+        def Shader "n132_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n125_divide.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n125_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n131_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n131_divide.outputs:out>
             float outputs:out
         }
 
-        def Shader "n127_multiply"
+        def Shader "n133_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n126_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n132_multiply.outputs:out>
             float inputs:in2 = -1.0
             float outputs:out
         }
 
-        def Shader "n128_exp"
+        def Shader "n134_exp"
         {
             uniform token info:id = "ND_exp_float"
-            float inputs:in.connect = </Root/Contour/n127_multiply.outputs:out>
+            float inputs:in.connect = </Root/Contour/n133_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n129_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour.inputs:Front>
-            float inputs:in2.connect = </Root/Contour/n87_distance.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n130_max"
-        {
-            uniform token info:id = "ND_max_float"
-            float inputs:in1.connect = </Root/Contour/n129_subtract.outputs:out>
-            float inputs:in2 = 0.0
-            float outputs:out
-        }
-
-        def Shader "n131_multiply"
+        def Shader "n135_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n130_max.outputs:out>
-            float inputs:in2 = -4.5
+            float inputs:in1.connect = </Root/Contour/n134_exp.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:JoyOn>
             float outputs:out
         }
 
-        def Shader "n132_exp"
+        def Shader "n136_mix"
         {
-            uniform token info:id = "ND_exp_float"
-            float inputs:in.connect = </Root/Contour/n131_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n133_smoothstep"
-        {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n129_subtract.outputs:out>
-            float inputs:low = 0.0
-            float inputs:high = 0.05
-            float outputs:out
-        }
-
-        def Shader "n134_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n132_exp.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n133_smoothstep.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n135_normal"
-        {
-            uniform token info:id = "ND_normal_vector3"
-            string inputs:space = "world"
-            float3 outputs:out
-        }
-
-        def Shader "n136_dotproduct"
-        {
-            uniform token info:id = "ND_dotproduct_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n135_normal.outputs:out>
-            float3 inputs:in2.connect = </Root/Contour.inputs:NewDown>
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg = 0.42
+            float inputs:fg = 1.15
+            float inputs:mix.connect = </Root/Contour/n114_clamp.outputs:out>
             float outputs:out
         }
 
         def Shader "n137_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n136_dotproduct.outputs:out>
-            float inputs:in2 = -1.0
+            float inputs:in1.connect = </Root/Contour/n136_mix.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:Loud>
             float outputs:out
         }
 
-        def Shader "n138_smoothstep"
+        def Shader "n138_multiply"
         {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n137_multiply.outputs:out>
-            float inputs:low = 0.75
-            float inputs:high = 0.98
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n135_multiply.outputs:out>
+            float inputs:in2 = 1.6
             float outputs:out
         }
 
-        def Shader "n139_absval"
+        def Shader "n139_add"
         {
-            uniform token info:id = "ND_absval_float"
-            float inputs:in.connect = </Root/Contour/n49_subtract.outputs:out>
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n137_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n138_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n140_smoothstep"
+        def Shader "n140_multiply"
         {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n139_absval.outputs:out>
-            float inputs:low = 0.02
-            float inputs:high = 0.35
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n103_mix.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n139_add.outputs:out>
             float outputs:out
         }
 
@@ -1162,565 +1164,563 @@ def Xform "Root"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n140_smoothstep.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n129_multiply.outputs:out>
             float outputs:out
         }
 
         def Shader "n142_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n138_smoothstep.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n140_multiply.outputs:out>
             float inputs:in2.connect = </Root/Contour/n141_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n143_multiply"
+        def Shader "n143_smoothstep"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n142_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n90_subtract.outputs:out>
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n104_mix.outputs:out>
+            float inputs:low = 0.1
+            float inputs:high = 3.2
             float outputs:out
         }
 
-        def Shader "n144_multiply"
+        def Shader "n144_mix"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n143_multiply.outputs:out>
-            float inputs:in2 = 0.1
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg = (1.0, 0.34, 0.06)
+            color3f inputs:fg = (0.93, 0.88, 0.8)
+            float inputs:mix.connect = </Root/Contour/n143_smoothstep.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "n145_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n48_distance.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:Front>
             float outputs:out
         }
 
-        def Shader "n145_divide"
+        def Shader "n146_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n97_distance.outputs:out>
-            float inputs:in2 = 0.3
-            float outputs:out
-        }
-
-        def Shader "n146_time"
-        {
-            uniform token info:id = "ND_time_float"
+            float inputs:in1.connect = </Root/Contour/n145_subtract.outputs:out>
+            float inputs:in2 = 0.028
             float outputs:out
         }
 
         def Shader "n147_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n146_time.outputs:out>
-            float inputs:in2 = 0.45
+            float inputs:in1.connect = </Root/Contour/n146_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n146_divide.outputs:out>
             float outputs:out
         }
 
-        def Shader "n148_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n145_divide.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n147_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n149_fractional"
-        {
-            uniform token info:id = "ND_fractional_float"
-            float inputs:in.connect = </Root/Contour/n148_subtract.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n150_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1.connect = </Root/Contour/n149_fractional.outputs:out>
-            float inputs:in2 = 0.5
-            float outputs:out
-        }
-
-        def Shader "n151_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n150_subtract.outputs:out>
-            float inputs:in2 = 0.07
-            float outputs:out
-        }
-
-        def Shader "n152_multiply"
+        def Shader "n148_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n151_divide.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n151_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n147_multiply.outputs:out>
+            float inputs:in2 = -1.0
+            float outputs:out
+        }
+
+        def Shader "n149_exp"
+        {
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n148_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n150_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n50_max.outputs:out>
+            float inputs:in2 = -4.5
+            float outputs:out
+        }
+
+        def Shader "n151_exp"
+        {
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n150_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n152_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n49_subtract.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 0.05
             float outputs:out
         }
 
         def Shader "n153_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n152_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n151_exp.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n152_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n154_normal"
+        {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+
+        def Shader "n155_dotproduct"
+        {
+            uniform token info:id = "ND_dotproduct_vector3"
+            float3 inputs:in1.connect = </Root/Contour/n154_normal.outputs:out>
+            float3 inputs:in2.connect = </Root/Contour.inputs:NewDown>
+            float outputs:out
+        }
+
+        def Shader "n156_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n155_dotproduct.outputs:out>
             float inputs:in2 = -1.0
             float outputs:out
         }
 
-        def Shader "n154_exp"
-        {
-            uniform token info:id = "ND_exp_float"
-            float inputs:in.connect = </Root/Contour/n153_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n155_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n97_distance.outputs:out>
-            float inputs:in2 = -2.4
-            float outputs:out
-        }
-
-        def Shader "n156_exp"
-        {
-            uniform token info:id = "ND_exp_float"
-            float inputs:in.connect = </Root/Contour/n155_multiply.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n157_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n154_exp.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n156_exp.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n158_smoothstep"
+        def Shader "n157_smoothstep"
         {
             uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n97_distance.outputs:out>
-            float inputs:low = 0.07
-            float inputs:high = 0.12
+            float inputs:in.connect = </Root/Contour/n156_multiply.outputs:out>
+            float inputs:low = 0.75
+            float inputs:high = 0.98
             float outputs:out
         }
 
-        def Shader "n159_multiply"
+        def Shader "n158_absval"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n157_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n158_smoothstep.outputs:out>
+            uniform token info:id = "ND_absval_float"
+            float inputs:in.connect = </Root/Contour/n60_add.outputs:out>
             float outputs:out
         }
 
-        def Shader "n160_multiply"
+        def Shader "n159_smoothstep"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n159_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:BeaconOn>
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n158_absval.outputs:out>
+            float inputs:low = 0.02
+            float inputs:high = 0.35
+            float outputs:out
+        }
+
+        def Shader "n160_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n159_smoothstep.outputs:out>
             float outputs:out
         }
 
         def Shader "n161_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n134_multiply.outputs:out>
-            float inputs:in2 = 1.5
+            float inputs:in1.connect = </Root/Contour/n157_smoothstep.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n160_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n162_add"
+        def Shader "n162_multiply"
         {
-            uniform token info:id = "ND_add_float"
+            uniform token info:id = "ND_multiply_float"
             float inputs:in1.connect = </Root/Contour/n161_multiply.outputs:out>
-            float inputs:in2 = 1.0
+            float inputs:in2.connect = </Root/Contour/n100_subtract.outputs:out>
             float outputs:out
         }
 
         def Shader "n163_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n121_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n162_add.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n162_multiply.outputs:out>
+            float inputs:in2 = 0.1
             float outputs:out
         }
 
-        def Shader "n164_multiply"
+        def Shader "n164_max"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n128_exp.outputs:out>
-            float inputs:in2 = 0.75
+            uniform token info:id = "ND_max_float"
+            float inputs:in1.connect = </Root/Contour/n104_mix.outputs:out>
+            float inputs:in2 = 0.0
             float outputs:out
         }
 
         def Shader "n165_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n134_multiply.outputs:out>
-            float inputs:in2 = 0.1
+            float inputs:in1.connect = </Root/Contour/n164_max.outputs:out>
+            float inputs:in2 = -2.6
             float outputs:out
         }
 
-        def Shader "n166_add"
+        def Shader "n166_exp"
         {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n164_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n165_multiply.outputs:out>
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n165_multiply.outputs:out>
             float outputs:out
         }
 
         def Shader "n167_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n117_multiply.outputs:out>
-            float inputs:in2 = 0.92
+            float inputs:in1.connect = </Root/Contour/n166_exp.outputs:out>
+            float inputs:in2 = 0.2
             float outputs:out
         }
 
-        def Shader "n168_subtract"
+        def Shader "n168_mix"
         {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n167_multiply.outputs:out>
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg.connect = </Root/Contour.inputs:OldInk>
+            float inputs:fg.connect = </Root/Contour.inputs:NewInk>
+            float inputs:mix.connect = </Root/Contour/n100_subtract.outputs:out>
             float outputs:out
         }
 
         def Shader "n169_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n166_add.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n168_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n167_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n168_mix.outputs:out>
             float outputs:out
         }
 
-        def Shader "n170_add"
+        def Shader "n170_multiply"
         {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n163_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n169_multiply.outputs:out>
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n129_multiply.outputs:out>
+            float inputs:in2 = 0.7
             float outputs:out
         }
 
-        def Shader "n171_add"
+        def Shader "n171_subtract"
         {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n170_add.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n144_multiply.outputs:out>
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n170_multiply.outputs:out>
             float outputs:out
         }
 
         def Shader "n172_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n160_multiply.outputs:out>
-            float inputs:in2 = 0.8
+            float inputs:in1.connect = </Root/Contour/n169_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n171_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n173_add"
+        def Shader "n173_subtract"
         {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n171_add.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n172_multiply.outputs:out>
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n48_distance.outputs:out>
+            float inputs:in2 = 0.15
             float outputs:out
         }
 
-        def Shader "n174_multiply"
+        def Shader "n174_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n173_subtract.outputs:out>
+            float inputs:in2 = 0.006
+            float outputs:out
+        }
+
+        def Shader "n175_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n48_distance.outputs:out>
+            float inputs:in2 = 0.24
+            float outputs:out
+        }
+
+        def Shader "n176_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n175_subtract.outputs:out>
+            float inputs:in2 = 0.004
+            float outputs:out
+        }
+
+        def Shader "n177_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n173_add.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:Ink>
+            float inputs:in1.connect = </Root/Contour/n174_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n174_divide.outputs:out>
             float outputs:out
         }
 
-        def Shader "n175_clamp"
+        def Shader "n178_multiply"
         {
-            uniform token info:id = "ND_clamp_float"
-            float inputs:in.connect = </Root/Contour/n174_multiply.outputs:out>
-            float inputs:low = 0.0
-            float inputs:high = 1.0
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n177_multiply.outputs:out>
+            float inputs:in2 = -1.0
             float outputs:out
         }
 
-        def Shader "n176_subtract"
+        def Shader "n179_exp"
         {
-            uniform token info:id = "ND_subtract_vector3"
-            float3 inputs:in1.connect = </Root/Contour.inputs:Lamp>
-            float3 inputs:in2.connect = </Root/Contour/n0_position.outputs:out>
-            float3 outputs:out
-        }
-
-        def Shader "n177_magnitude"
-        {
-            uniform token info:id = "ND_magnitude_vector3"
-            float3 inputs:in.connect = </Root/Contour/n176_subtract.outputs:out>
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n178_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n178_add"
+        def Shader "n180_multiply"
         {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n177_magnitude.outputs:out>
-            float inputs:in2 = 0.001
-            float outputs:out
-        }
-
-        def Shader "n179_divide"
-        {
-            uniform token info:id = "ND_divide_vector3FA"
-            float3 inputs:in1.connect = </Root/Contour/n176_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n178_add.outputs:out>
-            float3 outputs:out
-        }
-
-        def Shader "n180_dotproduct"
-        {
-            uniform token info:id = "ND_dotproduct_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n135_normal.outputs:out>
-            float3 inputs:in2.connect = </Root/Contour/n179_divide.outputs:out>
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n176_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n176_divide.outputs:out>
             float outputs:out
         }
 
         def Shader "n181_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n180_dotproduct.outputs:out>
-            float inputs:in2 = 0.65
+            float inputs:in1.connect = </Root/Contour/n180_multiply.outputs:out>
+            float inputs:in2 = -1.0
             float outputs:out
         }
 
-        def Shader "n182_add"
+        def Shader "n182_exp"
+        {
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n181_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n183_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n182_exp.outputs:out>
+            float inputs:in2 = 0.55
+            float outputs:out
+        }
+
+        def Shader "n184_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n181_multiply.outputs:out>
-            float inputs:in2 = 0.35
+            float inputs:in1.connect = </Root/Contour/n179_exp.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n183_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n183_clamp"
+        def Shader "n185_smoothstep"
         {
-            uniform token info:id = "ND_clamp_float"
-            float inputs:in.connect = </Root/Contour/n182_add.outputs:out>
-            float inputs:low = 0.0
-            float inputs:high = 1.0
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n48_distance.outputs:out>
+            float inputs:low = 0.02
+            float inputs:high = 0.05
             float outputs:out
         }
 
-        def Shader "n184_multiply"
+        def Shader "n186_subtract"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n183_clamp.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:LampOn>
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n185_smoothstep.outputs:out>
             float outputs:out
         }
 
-        def Shader "n185_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n178_add.outputs:out>
-            float inputs:in2 = 0.6
-            float outputs:out
-        }
-
-        def Shader "n186_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n185_divide.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n185_divide.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n187_multiply"
-        {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n186_multiply.outputs:out>
-            float inputs:in2 = 2.0
-            float outputs:out
-        }
-
-        def Shader "n188_add"
+        def Shader "n187_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n187_multiply.outputs:out>
-            float inputs:in2 = 1.0
+            float inputs:in1.connect = </Root/Contour/n184_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n186_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n188_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n187_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:Mark>
             float outputs:out
         }
 
         def Shader "n189_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n184_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n188_add.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n109_distance.outputs:out>
+            float inputs:in2 = 0.3
             float outputs:out
         }
 
-        def Shader "n190_subtract"
+        def Shader "n190_time"
         {
-            uniform token info:id = "ND_subtract_vector3"
-            float3 inputs:in1.connect = </Root/Contour.inputs:Beacon>
-            float3 inputs:in2.connect = </Root/Contour/n0_position.outputs:out>
-            float3 outputs:out
-        }
-
-        def Shader "n191_magnitude"
-        {
-            uniform token info:id = "ND_magnitude_vector3"
-            float3 inputs:in.connect = </Root/Contour/n190_subtract.outputs:out>
+            uniform token info:id = "ND_time_float"
             float outputs:out
         }
 
-        def Shader "n192_add"
-        {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n191_magnitude.outputs:out>
-            float inputs:in2 = 0.001
-            float outputs:out
-        }
-
-        def Shader "n193_divide"
-        {
-            uniform token info:id = "ND_divide_vector3FA"
-            float3 inputs:in1.connect = </Root/Contour/n190_subtract.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n192_add.outputs:out>
-            float3 outputs:out
-        }
-
-        def Shader "n194_dotproduct"
-        {
-            uniform token info:id = "ND_dotproduct_vector3"
-            float3 inputs:in1.connect = </Root/Contour/n135_normal.outputs:out>
-            float3 inputs:in2.connect = </Root/Contour/n193_divide.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n195_multiply"
+        def Shader "n191_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n194_dotproduct.outputs:out>
-            float inputs:in2 = 0.65
+            float inputs:in1.connect = </Root/Contour/n190_time.outputs:out>
+            float inputs:in2 = 0.45
             float outputs:out
         }
 
-        def Shader "n196_add"
+        def Shader "n192_subtract"
         {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n195_multiply.outputs:out>
-            float inputs:in2 = 0.35
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n189_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n191_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n197_clamp"
+        def Shader "n193_fractional"
         {
-            uniform token info:id = "ND_clamp_float"
-            float inputs:in.connect = </Root/Contour/n196_add.outputs:out>
-            float inputs:low = 0.0
-            float inputs:high = 1.0
+            uniform token info:id = "ND_fractional_float"
+            float inputs:in.connect = </Root/Contour/n192_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n198_multiply"
+        def Shader "n194_subtract"
         {
-            uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n197_clamp.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:BeaconOn>
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1.connect = </Root/Contour/n193_fractional.outputs:out>
+            float inputs:in2 = 0.5
             float outputs:out
         }
 
-        def Shader "n199_divide"
+        def Shader "n195_divide"
         {
             uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n192_add.outputs:out>
-            float inputs:in2 = 0.75
+            float inputs:in1.connect = </Root/Contour/n194_subtract.outputs:out>
+            float inputs:in2 = 0.07
             float outputs:out
         }
 
-        def Shader "n200_multiply"
+        def Shader "n196_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n199_divide.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n199_divide.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n195_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n195_divide.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n197_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n196_multiply.outputs:out>
+            float inputs:in2 = -1.0
+            float outputs:out
+        }
+
+        def Shader "n198_exp"
+        {
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n197_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n199_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n109_distance.outputs:out>
+            float inputs:in2 = -2.4
+            float outputs:out
+        }
+
+        def Shader "n200_exp"
+        {
+            uniform token info:id = "ND_exp_float"
+            float inputs:in.connect = </Root/Contour/n199_multiply.outputs:out>
             float outputs:out
         }
 
         def Shader "n201_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n200_multiply.outputs:out>
-            float inputs:in2 = 2.0
+            float inputs:in1.connect = </Root/Contour/n198_exp.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n200_exp.outputs:out>
             float outputs:out
         }
 
-        def Shader "n202_add"
+        def Shader "n202_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n109_distance.outputs:out>
+            float inputs:low = 0.07
+            float inputs:high = 0.12
+            float outputs:out
+        }
+
+        def Shader "n203_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n201_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n202_smoothstep.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n204_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n203_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:BeaconOn>
+            float outputs:out
+        }
+
+        def Shader "n205_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n153_multiply.outputs:out>
+            float inputs:in2 = 1.5
+            float outputs:out
+        }
+
+        def Shader "n206_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n201_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n205_multiply.outputs:out>
             float inputs:in2 = 1.0
             float outputs:out
         }
 
-        def Shader "n203_divide"
-        {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n198_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n202_add.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n204_add"
-        {
-            uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n189_divide.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n203_divide.outputs:out>
-            float outputs:out
-        }
-
-        def Shader "n205_clamp"
-        {
-            uniform token info:id = "ND_clamp_float"
-            float inputs:in.connect = </Root/Contour/n204_add.outputs:out>
-            float inputs:low = 0.0
-            float inputs:high = 1.0
-            float outputs:out
-        }
-
-        def Shader "n206_multiply"
+        def Shader "n207_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n205_clamp.outputs:out>
-            float inputs:in2 = 0.9
-            float outputs:out
-        }
-
-        def Shader "n207_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n206_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n142_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n206_add.outputs:out>
             float outputs:out
         }
 
         def Shader "n208_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour.inputs:Dusk>
-            float inputs:in2.connect = </Root/Contour/n207_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n149_exp.outputs:out>
+            float inputs:in2 = 0.75
             float outputs:out
         }
 
         def Shader "n209_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n205_clamp.outputs:out>
-            float inputs:in2 = 0.2
+            float inputs:in1.connect = </Root/Contour/n153_multiply.outputs:out>
+            float inputs:in2 = 0.1
             float outputs:out
         }
 
-        def Shader "n210_multiply"
+        def Shader "n210_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n208_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n209_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n211_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n209_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour.inputs:Ink>
-            float outputs:out
-        }
-
-        def Shader "n211_subtract"
-        {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n208_multiply.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n129_multiply.outputs:out>
+            float inputs:in2 = 0.92
             float outputs:out
         }
 
@@ -1728,100 +1728,486 @@ def Xform "Root"
         {
             uniform token info:id = "ND_subtract_float"
             float inputs:in1 = 1.0
-            float inputs:in2.connect = </Root/Contour/n210_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n211_multiply.outputs:out>
             float outputs:out
         }
 
         def Shader "n213_multiply"
         {
             uniform token info:id = "ND_multiply_float"
-            float inputs:in1.connect = </Root/Contour/n211_subtract.outputs:out>
+            float inputs:in1.connect = </Root/Contour/n210_add.outputs:out>
             float inputs:in2.connect = </Root/Contour/n212_subtract.outputs:out>
             float outputs:out
         }
 
-        def Shader "n214_subtract"
+        def Shader "n214_add"
         {
-            uniform token info:id = "ND_subtract_float"
-            float inputs:in1 = 1.0
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n207_multiply.outputs:out>
             float inputs:in2.connect = </Root/Contour/n213_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n215_smoothstep"
+        def Shader "n215_add"
         {
-            uniform token info:id = "ND_smoothstep_float"
-            float inputs:in.connect = </Root/Contour/n92_mix.outputs:out>
-            float inputs:low = 0.0
-            float inputs:high = 1.6
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n214_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n163_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n216_mix"
+        def Shader "n216_add"
         {
-            uniform token info:id = "ND_mix_color3"
-            color3f inputs:bg = (0.03, 0.014, 0.008)
-            color3f inputs:fg = (0.006, 0.012, 0.022)
-            float inputs:mix.connect = </Root/Contour/n215_smoothstep.outputs:out>
-            color3f outputs:out
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n215_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n172_multiply.outputs:out>
+            float outputs:out
         }
 
         def Shader "n217_add"
         {
             uniform token info:id = "ND_add_float"
-            float inputs:in1.connect = </Root/Contour/n214_subtract.outputs:out>
-            float inputs:in2 = 0.001
+            float inputs:in1.connect = </Root/Contour/n216_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n188_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n218_divide"
+        def Shader "n218_multiply"
         {
-            uniform token info:id = "ND_divide_float"
-            float inputs:in1.connect = </Root/Contour/n210_multiply.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n217_add.outputs:out>
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n135_multiply.outputs:out>
+            float inputs:in2 = 0.16
             float outputs:out
         }
 
-        def Shader "n219_mix"
+        def Shader "n219_add"
         {
-            uniform token info:id = "ND_mix_color3"
-            color3f inputs:bg.connect = </Root/Contour/n216_mix.outputs:out>
-            color3f inputs:fg = (1.0, 0.5, 0.16)
-            float inputs:mix.connect = </Root/Contour/n218_divide.outputs:out>
-            color3f outputs:out
-        }
-
-        def Shader "n220_mix"
-        {
-            uniform token info:id = "ND_mix_color3"
-            color3f inputs:bg.connect = </Root/Contour/n219_mix.outputs:out>
-            color3f inputs:fg.connect = </Root/Contour/n123_mix.outputs:out>
-            float inputs:mix.connect = </Root/Contour/n175_clamp.outputs:out>
-            color3f outputs:out
-        }
-
-        def Shader "n221_max"
-        {
-            uniform token info:id = "ND_max_float"
-            float inputs:in1.connect = </Root/Contour/n175_clamp.outputs:out>
-            float inputs:in2.connect = </Root/Contour/n214_subtract.outputs:out>
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n217_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n218_multiply.outputs:out>
             float outputs:out
         }
 
-        def Shader "n222_clamp"
+        def Shader "n220_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n204_multiply.outputs:out>
+            float inputs:in2 = 0.8
+            float outputs:out
+        }
+
+        def Shader "n221_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n219_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n220_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n222_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n221_add.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:Ink>
+            float outputs:out
+        }
+
+        def Shader "n223_clamp"
         {
             uniform token info:id = "ND_clamp_float"
-            float inputs:in.connect = </Root/Contour/n221_max.outputs:out>
+            float inputs:in.connect = </Root/Contour/n222_multiply.outputs:out>
             float inputs:low = 0.0
             float inputs:high = 1.0
             float outputs:out
         }
 
-        def Shader "n223_unlit"
+        def Shader "n224_subtract"
+        {
+            uniform token info:id = "ND_subtract_vector3"
+            float3 inputs:in1.connect = </Root/Contour.inputs:Lamp>
+            float3 inputs:in2.connect = </Root/Contour/n0_position.outputs:out>
+            float3 outputs:out
+        }
+
+        def Shader "n225_magnitude"
+        {
+            uniform token info:id = "ND_magnitude_vector3"
+            float3 inputs:in.connect = </Root/Contour/n224_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n226_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n225_magnitude.outputs:out>
+            float inputs:in2 = 0.001
+            float outputs:out
+        }
+
+        def Shader "n227_divide"
+        {
+            uniform token info:id = "ND_divide_vector3FA"
+            float3 inputs:in1.connect = </Root/Contour/n224_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n226_add.outputs:out>
+            float3 outputs:out
+        }
+
+        def Shader "n228_dotproduct"
+        {
+            uniform token info:id = "ND_dotproduct_vector3"
+            float3 inputs:in1.connect = </Root/Contour/n154_normal.outputs:out>
+            float3 inputs:in2.connect = </Root/Contour/n227_divide.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n229_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n228_dotproduct.outputs:out>
+            float inputs:in2 = 0.65
+            float outputs:out
+        }
+
+        def Shader "n230_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n229_multiply.outputs:out>
+            float inputs:in2 = 0.35
+            float outputs:out
+        }
+
+        def Shader "n231_clamp"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </Root/Contour/n230_add.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }
+
+        def Shader "n232_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n231_clamp.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:LampOn>
+            float outputs:out
+        }
+
+        def Shader "n233_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n226_add.outputs:out>
+            float inputs:in2 = 0.95
+            float outputs:out
+        }
+
+        def Shader "n234_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n233_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n233_divide.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n235_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n234_multiply.outputs:out>
+            float inputs:in2 = 2.0
+            float outputs:out
+        }
+
+        def Shader "n236_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n235_multiply.outputs:out>
+            float inputs:in2 = 1.0
+            float outputs:out
+        }
+
+        def Shader "n237_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n232_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n236_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n238_subtract"
+        {
+            uniform token info:id = "ND_subtract_vector3"
+            float3 inputs:in1.connect = </Root/Contour.inputs:Beacon>
+            float3 inputs:in2.connect = </Root/Contour/n0_position.outputs:out>
+            float3 outputs:out
+        }
+
+        def Shader "n239_magnitude"
+        {
+            uniform token info:id = "ND_magnitude_vector3"
+            float3 inputs:in.connect = </Root/Contour/n238_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n240_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n239_magnitude.outputs:out>
+            float inputs:in2 = 0.001
+            float outputs:out
+        }
+
+        def Shader "n241_divide"
+        {
+            uniform token info:id = "ND_divide_vector3FA"
+            float3 inputs:in1.connect = </Root/Contour/n238_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n240_add.outputs:out>
+            float3 outputs:out
+        }
+
+        def Shader "n242_dotproduct"
+        {
+            uniform token info:id = "ND_dotproduct_vector3"
+            float3 inputs:in1.connect = </Root/Contour/n154_normal.outputs:out>
+            float3 inputs:in2.connect = </Root/Contour/n241_divide.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n243_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n242_dotproduct.outputs:out>
+            float inputs:in2 = 0.65
+            float outputs:out
+        }
+
+        def Shader "n244_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n243_multiply.outputs:out>
+            float inputs:in2 = 0.35
+            float outputs:out
+        }
+
+        def Shader "n245_clamp"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </Root/Contour/n244_add.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }
+
+        def Shader "n246_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n245_clamp.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:BeaconOn>
+            float outputs:out
+        }
+
+        def Shader "n247_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n240_add.outputs:out>
+            float inputs:in2 = 0.75
+            float outputs:out
+        }
+
+        def Shader "n248_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n247_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n247_divide.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n249_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n248_multiply.outputs:out>
+            float inputs:in2 = 2.0
+            float outputs:out
+        }
+
+        def Shader "n250_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n249_multiply.outputs:out>
+            float inputs:in2 = 1.0
+            float outputs:out
+        }
+
+        def Shader "n251_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n246_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n250_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n252_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n237_divide.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n251_divide.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n253_clamp"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </Root/Contour/n252_add.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }
+
+        def Shader "n254_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n253_clamp.outputs:out>
+            float inputs:in2 = 0.9
+            float outputs:out
+        }
+
+        def Shader "n255_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n254_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n256_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour.inputs:Dusk>
+            float inputs:in2.connect = </Root/Contour/n255_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n257_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n253_clamp.outputs:out>
+            float inputs:in2 = 0.2
+            float outputs:out
+        }
+
+        def Shader "n258_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n257_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour.inputs:Ink>
+            float outputs:out
+        }
+
+        def Shader "n259_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n256_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n260_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n258_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n261_multiply"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </Root/Contour/n259_subtract.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n260_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n262_subtract"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </Root/Contour/n261_multiply.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n263_smoothstep"
+        {
+            uniform token info:id = "ND_smoothstep_float"
+            float inputs:in.connect = </Root/Contour/n104_mix.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.6
+            float outputs:out
+        }
+
+        def Shader "n264_mix"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg = (0.03, 0.014, 0.008)
+            color3f inputs:fg = (0.006, 0.012, 0.022)
+            float inputs:mix.connect = </Root/Contour/n263_smoothstep.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "n265_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </Root/Contour/n262_subtract.outputs:out>
+            float inputs:in2 = 0.001
+            float outputs:out
+        }
+
+        def Shader "n266_divide"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </Root/Contour/n258_multiply.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n265_add.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n267_mix"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg.connect = </Root/Contour/n264_mix.outputs:out>
+            color3f inputs:fg = (1.0, 0.5, 0.16)
+            float inputs:mix.connect = </Root/Contour/n266_divide.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "n268_mix"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg.connect = </Root/Contour/n267_mix.outputs:out>
+            color3f inputs:fg.connect = </Root/Contour/n144_mix.outputs:out>
+            float inputs:mix.connect = </Root/Contour/n223_clamp.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "n269_max"
+        {
+            uniform token info:id = "ND_max_float"
+            float inputs:in1.connect = </Root/Contour/n223_clamp.outputs:out>
+            float inputs:in2.connect = </Root/Contour/n262_subtract.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "n270_clamp"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </Root/Contour/n269_max.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }
+
+        def Shader "n271_unlit"
         {
             uniform token info:id = "ND__unlit_surfaceshader"
-            color3f inputs:color.connect = </Root/Contour/n220_mix.outputs:out>
-            float inputs:opacity.connect = </Root/Contour/n222_clamp.outputs:out>
+            color3f inputs:color.connect = </Root/Contour/n268_mix.outputs:out>
+            float inputs:opacity.connect = </Root/Contour/n270_clamp.outputs:out>
             token outputs:out
         }
     }

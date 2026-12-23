@@ -26,6 +26,7 @@ private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
 private const val POUR_EVERY = 3
 private const val POUR_COUNT = 50
 private const val FREE_TIME = 16f
+private const val DUSK = 0.88f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
@@ -41,6 +42,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val dust = Dust(looks, world)
     private val heroLook = looks.glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), HERO)
     private val tin by lazy { looks.tin(POUR_R) }
+    private val glows by lazy { looks.glows() }
+    private val glowBall by lazy { MeshResource.createSphere(POUR_R * 3.2f).apply { toGlobal() } }
+    private val thread = Thread(looks, world)
+    private val sparks = Sparks(looks, world)
+    private var loud = 1f
+    private var joy = 9f
 
     private var ways = emptyList<Vector3>()
     private var hero: Entity? = null
@@ -69,6 +76,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (landed || gravity.turning && !gravity.pulling || Vector3.dot(at - h.at, gravity.down) < HERO * 0.6f) return
         // Glass on a floor would roll for metres. Here it settles, so a plan holds.
         landed = true
+        if (used > 0 && puzzle != null) tell()
         h.components[RigidBodyComponent::class.java]?.let { it.linearDamping = 3.5f * gravity.tempo }
         if (auto) Log.i(TAG, "LAND ${h.at.s()} hit %.2f m/s".format(hard))
     }
@@ -113,9 +121,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         ways = puzzles.ways(eye)
         Log.i(TAG, "READY room ${room.size} pieces, ways ${ways.joinToString { it.s() }}")
         gravity.settle(eye)
-        gravity.duskGoal = 0.94f
+        gravity.duskGoal = DUSK
         later(2.2f) { next() }
-        say = "Pinch any surface. That way becomes down."
+        say = ""
     }
 
     private fun later(t: Float, what: () -> Unit) {
@@ -155,7 +163,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         for (i in spill.indices) {
             val old = spill[i]
             val q = old.components[TransformComponent::class.java]!!.quaternion
-            spill[i] = marble(tin[i % tin.size], old.at, POUR_R, true).also { it.put(turn = q); world.addChild(it) }
+            spill[i] = bright(i, old.at).also { it.put(turn = q); world.addChild(it) }
             old.destroy()
         }
     }
@@ -163,7 +171,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Every puzzle starts from the real floor, so the room comes back to itself first. */
     private fun next() {
         free = false
-        gravity.duskGoal = 0.94f
+        gravity.duskGoal = DUSK
         val floor = ways.firstOrNull { it.y < -0.95f } ?: ways.first()
         if (Vector3.dot(floor, gravity.down) > 0.98f) return pick()
         val under = room.cast(eye, floor)?.position ?: (eye + floor)
@@ -254,13 +262,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         say =
             when {
                 away != null && used == 0 -> "The cup is $away"
-                level == 1 && used == 0 -> "Pinch the ${face()} behind the glowing cup"
-                level == 1 -> "The ${face()} is the floor now"
+                level == 1 && used == 0 -> "Get the marble into the cup"
                 rings.size == 1 && level <= 3 && used == 0 -> "Drop it through the ring, then into the cup"
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
             }
-        count = if (flips == 1) "1 turn left" else "$flips turns left"
+        count = if (level == 1 && used == 0 && away == null) "Pinch the ${face(puzzle?.cup?.down)} behind it" else if (flips == 1) "1 turn left" else "$flips turns left"
     }
 
     /** The player pinched a surface at [at]. */
@@ -282,6 +289,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             // The toy: a room full of marbles and no limit.
             sound.play("flip", touch, 0.9f)
             gravity.turn(to, touch, eye)
+            show(touch)
+            say = "The ${face(to)} is the floor now"
             wait = maxOf(wait, 7f)
             Log.i(TAG, "SLOSH to ${to.s()} with ${spill.size}")
             return
@@ -294,8 +303,10 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         still = 0f
         sound.play("flip", touch, 0.9f)
         gravity.turn(to, touch, hero?.at ?: eye)
+        show(touch)
         Log.i(TAG, "TURN $used to ${to.s()} at ${touch.s()} marble ${hero?.at?.s()}")
         tell()
+        if (level <= POUR_EVERY) say = "The ${face(to)} is the floor now"
     }
 
     private fun again() {
@@ -318,6 +329,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         hero?.components?.set(PhysicsForceComponent(Vector3.ZERO, Vector3.ZERO))
         pulling = false
         contour.setParameter("BeaconOn", 0f)
+        joy = 0f
+        sparks.burst(cupAt - p.cup.down * 0.1f, p.cup.down * -1f, 48, 1.5f, 2.2f)
         sound.play("home", p.cup.to, 1f)
         say = if (used <= p.best) "In the cup, in $used ${if (used == 1) "turn" else "turns"}" else "In the cup. It can be done in ${p.best}."
         count = ""
@@ -333,12 +346,23 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 }
                 cup.root.enabled = false
                 say = "Here comes the whole tin"
-                gravity.duskGoal = 0.62f
+                gravity.duskGoal = 0.90f
                 pouring = 0.01f
                 free = true
                 later(FREE_TIME) { next() }
             }
         } else later(2.8f) { next() }
+    }
+
+    /** One of the tin, carrying its own light. */
+    private fun bright(i: Int, at: Vector3, push: Vector3 = Vector3.ZERO) =
+        marble(tin[i % tin.size], at, POUR_R, true, push).also { it.addChild(ModelEntity(glowBall, glows[i % glows.size])) }
+
+    /** The light starts low in front of the player, about where a hand rests. */
+    private fun show(touch: Vector3) {
+        val f = Vector3(ahead.x, 0f, ahead.z).normalize()
+        thread.pull(eye + f * 0.55f + Vector3(-f.z, 0f, f.x) * 0.22f - Vector3(0f, 0.42f, 0f), touch)
+        sparks.burst(touch, (eye - touch).normalize(), 22, 0.75f, 0.9f)
     }
 
     private fun dice() = (Math.random().toFloat() - 0.5f) * 1.8f
@@ -363,11 +387,11 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             val room = room.cast(at, up)?.distance ?: 2f
             val from = at + up * (minOf(room - 0.1f, 1.6f) * (0.55f + 0.45f * ((i * 0.37f) % 1f)))
             val push = across * dice() + flat * dice() + up * dice()
-            spill.add(marble(tin[i % tin.size], from, POUR_R, true, push).also { world.addChild(it) })
+            spill.add(bright(i, from, push).also { world.addChild(it) })
         }
         if (spill.size >= POUR_COUNT) {
             pouring = 0f
-            say = "Now tip the room. Pinch any surface."
+            say = "Pinch a wall and tip them all"
             Log.i(TAG, "POURED ${spill.size}")
         }
     }
@@ -387,7 +411,15 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         rings.forEach { it.tick(dt) }
         quietFor -= dt
         pour(dt)
-        if (ways.isNotEmpty()) dust.tick(dt, eye + ahead * 2.4f, gravity.down, gravity.pulling)
+        if (ways.isNotEmpty()) dust.tick(dt, eye + ahead * 2.4f, gravity.down, gravity.pulling && gravity.drawn)
+        thread.tick(dt)
+        sparks.tick(dt, gravity.down)
+        // Lines are for reading heights. While the tin is out nobody needs to, so they step back.
+        loud += ((if (free && !gravity.turning) 0.22f else 1f) - loud) * minOf(1f, dt * 2.5f)
+        contour.setParameter("Loud", loud)
+        joy += dt
+        contour.setParameter("Joy", joy * 3.2f)
+        contour.setParameter("JoyOn", (1f - joy / 2.4f).coerceIn(0f, 1f))
         if (wait >= 0f) {
             wait -= dt
             if (wait < 0f) after?.also { after = null }?.invoke()
@@ -404,6 +436,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
         if (used > 0) for (r in rings) if (!r.taken && near(last, p, r.at) < RING) {
             r.take()
+            sparks.burst(r.at, gravity.down, 14, 0.9f, 0.9f)
             val got = rings.count { it.taken }
             sound.play("ring${minOf(3, got)}", r.at, 0.9f)
             cup.warmth = 0.15f + 0.4f * got / rings.size
@@ -413,7 +446,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         last = p
 
         if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
-            ways.filter { Vector3.dot(it, gravity.down) < 0.9f && Vector3.dot(it, ahead) > -0.5f }.randomOrNull()?.let { turn(it, eye + it * 2f) }
+            ways.filter { Vector3.dot(it, gravity.down) < 0.9f && (Vector3.dot(it, ahead) > 0.7f || abs(it.y) > 0.9f) }.randomOrNull()?.let { turn(it, room.cast(eye + ahead * 1.6f, it)?.position ?: (eye + it * 2f)) }
         hint.tick(dt, if (level == 1 && used == 0 && puzzle != null) p else null, cupAt)
         val z = puzzle ?: return
         if (wait >= 0f) return
@@ -449,8 +482,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }
 
-    /** What the player would call the surface the cup is on. */
-    private fun face() = (puzzle?.cup?.down?.y ?: 0f).let { if (it > 0.7f) "ceiling" else if (it < -0.7f) "floor" else "wall" }
+    /** What the player would call the surface that way. */
+    private fun face(down: Vector3?) = (down?.y ?: 0f).let { if (it > 0.7f) "ceiling" else if (it < -0.7f) "floor" else "wall" }
 
     /** Air between the marble and what is under it. */
     private fun gap(p: Vector3) = (room.cast(p, gravity.down)?.distance ?: 9f) - HERO
@@ -470,4 +503,4 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
 /** How near the cup counts as nearly there. */
 private const val CATCH = 0.45f
-const val POUR_R = 0.046f
+const val POUR_R = 0.062f

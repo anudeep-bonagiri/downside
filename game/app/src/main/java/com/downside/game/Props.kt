@@ -86,7 +86,12 @@ class Looks(private val bundle: AssetBundle) {
             glass(Color3(0.30f, 0.015f, 0.02f), Color3(1f, 0.30f, 0.20f), r),
             glass(Color3(0.02f, 0.22f, 0.12f), Color3(0.62f, 0.95f, 0.55f), r),
             glass(Color3(0.55f, 0.53f, 0.48f), Color3(1f, 0.97f, 0.90f), r)
-        ).onEach { it.setParameter("Glow", 1.1f) }
+        ).onEach { it.setParameter("Glow", 1.5f) }
+
+    /** The light each of those five gives off. */
+    fun glows() =
+        listOf(Color3(1f, 0.50f, 0.12f), Color3(0.22f, 0.48f, 1f), Color3(1f, 0.20f, 0.12f), Color3(0.25f, 0.95f, 0.45f), Color3(0.95f, 0.88f, 0.75f))
+            .map { halo(it, 0.62f).apply { toGlobal() } }
 
     val brass =
         PhysicallyBasedMaterial.create().apply {
@@ -178,7 +183,7 @@ class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: En
 class Hint(looks: Looks, parent: Entity) {
     private val look = looks.halo(Color3(1f, 0.72f, 0.36f), 0.9f)
     private val mesh = MeshResource.createSphere(0.045f)
-    private val dots = List(9) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
+    private val dots = List(12) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
     private var clock = 0f
 
     fun tick(dt: Float, from: Vector3?, to: Vector3) {
@@ -191,6 +196,68 @@ class Hint(looks: Looks, parent: Entity) {
             }
         }
     }
+}
+
+/** The pinch made visible: a thread of light from the player to the surface. It holds for a breath, then lets go. */
+class Thread(looks: Looks, parent: Entity) {
+    private val look = looks.halo(Color3(1f, 0.78f, 0.45f), 0f)
+    private val line = ModelEntity(lathe(listOf(0.35f to 0f, 1f to 0.5f, 1f to 0.96f, 0.05f to 1f), 10), look).put(Vector3(0f, -50f, 0f)).also(parent::addChild)
+    private var from = Vector3.ZERO
+    private var to = Vector3.ZERO
+    private var age = 9f
+
+    fun pull(from: Vector3, to: Vector3) {
+        this.from = from
+        this.to = to
+        age = 0f
+    }
+
+    fun tick(dt: Float) {
+        if (age > 1f) return
+        age += dt
+        val out = minOf(1f, age / 0.14f)                          // shoots out
+        val gone = ((age - 0.42f) / 0.45f).coerceIn(0f, 1f)       // and is drawn into the wall
+        val a = from + (to - from) * (gone * gone)
+        val b = from + (to - from) * out
+        val along = b - a
+        if (gone >= 1f || along.length() < 0.02f) { line.put(Vector3(0f, -50f, 0f)); return }
+        look.setParameter("Power", 2.2f * (1f - gone * 0.5f))
+        line.put(a, upTo(along.normalize()))
+        val w = 0.006f + 0.006f * (1f - out)
+        line.components[TransformComponent::class.java]!!.scaleVector = Vector3(w, along.length(), w)
+    }
+}
+
+/** Short-lived sparks that fall whichever way is down. */
+class Sparks(looks: Looks, parent: Entity) {
+    private class Spark(val body: Entity) { var at = Vector3.ZERO; var v = Vector3.ZERO; var left = 0f; var life = 1f }
+
+    private val look = looks.halo(Color3(1f, 0.66f, 0.26f), 1.6f)
+    private val mesh = MeshResource.createSphere(0.020f)
+    private val all = List(72) { Spark(ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild)) }
+    private var turn = 0
+
+    /** [n] sparks from [at], thrown along [way] and spread around it. */
+    fun burst(at: Vector3, way: Vector3, n: Int, speed: Float, life: Float) {
+        repeat(n) {
+            val s = all[turn++ % all.size]
+            s.at = at
+            s.v = way * (speed * (0.4f + 0.8f * Math.random().toFloat())) + Vector3(any(), any(), any()) * (speed * 0.75f)
+            s.life = life * (0.5f + 0.5f * Math.random().toFloat())
+            s.left = s.life
+        }
+    }
+
+    fun tick(dt: Float, down: Vector3) {
+        for (s in all) if (s.left > 0f) {
+            s.left -= dt
+            s.v = s.v * (1f - 0.9f * dt) + down * (1.62f * dt)
+            s.at = s.at + s.v * dt
+            if (s.left <= 0f) s.body.put(Vector3(0f, -50f, 0f)) else s.body.put(s.at, scale = 0.25f + 0.9f * s.left / s.life)
+        }
+    }
+
+    private fun any() = (Math.random().toFloat() - 0.5f) * 2f
 }
 
 /** Fine dust that always drifts the way down points, so the pull can be seen before anything falls. */
@@ -208,7 +275,7 @@ class Dust(looks: Looks, parent: Entity) {
             // Each has its own pace. One that leaves the box comes back in on the other side.
             val p = at[i] + drift * (dt * (0.6f + 0.8f * i / COUNT))
             at[i] = Vector3(wrap(p.x - middle.x) + middle.x, wrap(p.y - middle.y) + middle.y, wrap(p.z - middle.z) + middle.z)
-            m.put(at[i], turn)
+            m.put(if (drift.length() < 0.01f && !on) Vector3(0f, -50f, 0f) else at[i], turn)
         }
     }
 

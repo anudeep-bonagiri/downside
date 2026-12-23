@@ -121,11 +121,14 @@ def contour():
     beacon, bon = m.param('Beacon', 'vector3', (0, 0, 0)), m.param('BeaconOn', 'float', 0.0)
     lamp, lon = m.param('Lamp', 'vector3', (0, 0, 0)), m.param('LampOn', 'float', 0.0)
     eye, words = m.param('Eye', 'vector3', (0, 1.6, 0)), m.param('WordsWay', 'vector3', (0, -0.35, -0.94))
+    oldink, newink = m.param('OldInk', 'float', 1.0), m.param('NewInk', 'float', 1.0)   # 0 until the first pinch draws the lines
+    loud, mark = m.param('Loud', 'float', 1.0), m.param('Mark', 'float', 0.0)
+    joy, joyon = m.param('Joy', 'float', 0.0), m.param('JoyOn', 'float', 0.0)
     P = position(m)
     px = mag(ddx(P)) + mag(ddy(P)) + 1e-5            # metres covered by one pixel here
 
-    def lines(down, ground):
-        h = dot(P, down) * -1.0 - ground
+    def lines(down, ground, shake):
+        h = dot(P, down) * -1.0 - ground + shake
         g = absv(ddx(h)) + absv(ddy(h)) + 1e-6
         steep = smooth(g / px, 0.06, 0.22)           # flat ground has no height lines
         def line(step, width):
@@ -135,18 +138,22 @@ def contour():
             return (1.0 - smooth(f, w * width, w * (width + 1.0))) * fade
         return h, maxf(line(0.1, 0.35) * 0.42, line(0.5, 0.9)) * steep
 
-    ho, lo = lines(old, old0)
-    hn, ln = lines(new, new0)
+    ho, lo = lines(old, old0, 0.0)
     d = dist(P, org)
+    since = maxf(front - d, 0.0)                     # the new lines ring like plucked strings, then settle
+    hn, ln = lines(new, new0, sinf(since * 16.0) * expf(since * -2.6) * 0.05)
     swept = 1.0 - smooth(d, front - 0.25, front)     # 1 where the new down has arrived
-    L, H = mix(lo, ln, swept), mix(ho, hn, swept)
+    L, H = mix(lo * oldink, ln * newink, swept), mix(ho, hn, swept)
     # The lines are loudest near the marble and the cup, and step aside for the words.
     near = clamp(expf(dist(P, lamp) * -0.55) * lon + expf(dist(P, beacon) * -0.55) * bon)
     look = norm(P - eye)
     offy = absv(dot(look - words, m.node('ND_combine3_vector3', 'vector3', in1=0.0, in2=1.0, in3=0.0)) + 0.028)
     offx = mag((look - words) * m.node('ND_combine3_vector3', 'vector3', in1=1.0, in2=0.0, in3=1.0))
     behind_words = (1.0 - smooth(offy, 0.065, 0.10)) * (1.0 - smooth(offx, 0.28, 0.42))
-    L = L * mix(0.42, 1.15, near) * (1.0 - behind_words)
+    # Home: a shell of light runs out from the cup and lights every line it crosses.
+    jb = (dist(P, beacon) - joy) / 0.22
+    shell = expf(jb * jb * -1.0) * joyon
+    L = L * (mix(0.42, 1.15, near) * loud + shell * 1.6) * (1.0 - behind_words)
     # Low ground is ember, high ground is bone, so "lower" reads without a legend.
     col = mixc((1.0, 0.34, 0.06), (0.93, 0.88, 0.80), smooth(H, 0.1, 3.2))
     q = (d - front) / 0.028
@@ -155,11 +162,14 @@ def contour():
     trail = expf(maxf(behind, 0.0) * -4.5) * smooth(behind, 0.0, 0.05)
     up = dot(normal(m), new) * -1.0
     ground = smooth(up, 0.75, 0.98) * (1.0 - smooth(absv(hn), 0.02, 0.35)) * swept * 0.10
+    coals = expf(maxf(H, 0.0) * -2.6) * 0.20 * mix(oldink, newink, swept) * (1.0 - behind_words * 0.7)   # whatever is down glows like coals
+    s1, s2 = (d - 0.15) / 0.006, (d - 0.24) / 0.004
+    stamp = (expf(s1 * s1 * -1.0) + expf(s2 * s2 * -1.0) * 0.55 + (1.0 - smooth(d, 0.02, 0.05))) * mark   # where the pinch landed
     # Slow rings spreading from the cup, so it can be found from anywhere in the room.
     b = dist(P, beacon)
     w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
-    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + ground + call * 0.8) * ink)
+    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + ground + coals + stamp + shell * 0.16 + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
     n = normal(m)
     def pool(at, reach, on):
@@ -167,7 +177,7 @@ def contour():
         r = mag(to) + 0.001
         facing = clamp(dot(n, to / r) * 0.65 + 0.35)
         return facing * on / (1.0 + (r / reach) * (r / reach) * 2.0)
-    light = clamp(pool(lamp, 0.60, lon) + pool(beacon, 0.75, bon))
+    light = clamp(pool(lamp, 0.95, lon) + pool(beacon, 0.75, bon))
     dark = dusk * (1.0 - light * 0.9)
     warm = light * 0.20 * ink
     under = 1.0 - (1.0 - dark) * (1.0 - warm)
