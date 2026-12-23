@@ -3,6 +3,7 @@ package com.downside.game
 import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelEntity
+import com.pico.spatial.core.ecs.PhysicsVelocityComponent
 import com.pico.spatial.core.ecs.RigidBodyComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.Material
@@ -16,10 +17,10 @@ import com.pico.spatial.core.ecs.simulation.MassProperties
 import com.pico.spatial.core.ecs.simulation.RigidBodyMode
 import com.pico.spatial.core.math.Vector3
 
-const val HERO = 0.055f
+const val HERO = 0.075f
 
 /** A body that is already simulating cannot be moved, so every drop makes a new marble. */
-fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean = false): Entity =
+fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean = false, push: Vector3 = Vector3.ZERO): Entity =
     ModelEntity(MeshResource.createSphere(r), look).apply {
         setName(if (touchesOthers) "Spill" else "Marble")
         val mass = massOf(r)
@@ -39,6 +40,7 @@ fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean 
                 collisionFilter = CollisionFilter(CollisionGroup(MARBLE_GROUP), CollisionGroup(hits))
             )
         )
+        if (push.length() > 0.05f) components.set(PhysicsVelocityComponent(push, push * 6f))
         components[TransformComponent::class.java]!!.position = at
     }
 

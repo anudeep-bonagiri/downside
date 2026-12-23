@@ -129,7 +129,7 @@ class Cup(looks: Looks) {
     }
 }
 
-const val RING = 0.20f
+const val RING = 0.25f
 
 /** A round bar bent into a circle. */
 private fun hoopMesh(bar: Float = 0.007f): MeshResource =
@@ -174,10 +174,29 @@ class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: En
     fun remove() = root.destroy()
 }
 
+/** For the first puzzle only: small lights running from the marble to the cup, to show what is wanted. */
+class Hint(looks: Looks, parent: Entity) {
+    private val look = looks.halo(Color3(1f, 0.72f, 0.36f), 0.9f)
+    private val mesh = MeshResource.createSphere(0.045f)
+    private val dots = List(9) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
+    private var clock = 0f
+
+    fun tick(dt: Float, from: Vector3?, to: Vector3) {
+        clock += dt * 0.45f
+        dots.forEachIndexed { i, d ->
+            if (from == null) d.put(Vector3(0f, -50f, 0f))
+            else {
+                val t = (clock + i / dots.size.toFloat()) % 1f
+                d.put(from + (to - from) * t, scale = 0.35f + 0.65f * sin(t * PI.toFloat()))
+            }
+        }
+    }
+}
+
 /** Light left behind by a falling marble. */
 class Trail(looks: Looks, parent: Entity) {
-    private val look = looks.halo(Color3(1f, 0.48f, 0.12f), 0.30f)
-    private val mesh = MeshResource.createSphere(0.042f)
+    private val look = looks.halo(Color3(1f, 0.48f, 0.12f), 0.55f)
+    private val mesh = MeshResource.createSphere(0.075f)
     private val beads = List(40) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
     private val path = ArrayDeque<Vector3>()
 

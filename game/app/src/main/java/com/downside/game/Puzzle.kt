@@ -9,7 +9,7 @@ import kotlinx.coroutines.yield
 class Leg(val from: Vector3, val to: Vector3, val down: Vector3)
 
 /** How far around a landing must be flat. */
-private const val PATCH = 0.14f
+private const val PATCH = 0.16f
 
 class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) {
     val start = legs.first().from

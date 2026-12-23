@@ -37,6 +37,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val puzzles = Puzzles(room)
     private val cup = Cup(looks)
     private val trail = Trail(looks, world)
+    private val hint = Hint(looks, world)
     private val heroLook = looks.glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), HERO)
     private val tin by lazy { looks.tin(POUR_R) }
 
@@ -99,7 +100,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         cup.root.enabled = false
     }
 
-    fun see(eye: Vector3, ahead: Vector3) {
+    fun see(eye: Vector3, ahead: Vector3, words: Vector3) {
+        contour.setParameter("Eye", eye)
+        contour.setParameter("WordsWay", (words - eye).normalize())
         this.eye = eye
         this.ahead = ahead
     }
@@ -110,7 +113,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         gravity.settle(eye)
         gravity.duskGoal = 0.94f
         later(2.2f) { next() }
-        say = "This room has more than one floor"
+        say = "Pinch any surface. That way becomes down."
     }
 
     private fun later(t: Float, what: () -> Unit) {
@@ -133,7 +136,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             marble(heroLook, at).also {
                 turn?.let { q -> it.put(turn = q) }
                 if (v.length() > 0.05f) it.components.set(PhysicsVelocityComponent(v, Vector3.ZERO))
-                it.addChild(ModelEntity(MeshResource.createSphere(HERO * 3.2f), looks.halo(Color3(1f, 0.52f, 0.16f), 0.30f)))
+                it.addChild(ModelEntity(MeshResource.createSphere(HERO * 3.0f), looks.halo(Color3(1f, 0.52f, 0.16f), 0.55f)))
                 world.addChild(it)
             }
         old?.destroy()
@@ -245,9 +248,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         say =
             when {
                 away != null && used == 0 -> "The cup is $away"
-                level == 1 && used == 0 -> "Look at the cup. Pinch the surface under it."
-                level == 1 -> "That way is down now"
-                level == 2 && used == 0 -> "Through the ring first, then the cup"
+                level == 1 && used == 0 -> "Pinch the wall behind the glowing cup"
+                level == 1 -> "That wall is the floor now"
+                level == 2 && used == 0 -> "Drop it through the ring, then into the cup"
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
             }
@@ -310,7 +313,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         pulling = false
         contour.setParameter("BeaconOn", 0f)
         sound.play("home", p.cup.to, 1f)
-        say = if (used <= p.best) "Home in $used" else "Home in $used. There is a way in ${p.best}."
+        say = if (used <= p.best) "In the cup, in $used ${if (used == 1) "turn" else "turns"}" else "In the cup. It can be done in ${p.best}."
         count = ""
         Log.i(TAG, "HOME level $level used $used best ${p.best}")
         if (level % POUR_EVERY == 0) {
@@ -319,6 +322,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             later(FREE_TIME) { next() }
         } else later(2.8f) { next() }
     }
+
+    private fun dice() = (Math.random().toFloat() - 0.5f) * 1.8f
 
     private fun clearSpill() {
         spill.forEach { it.destroy() }
@@ -329,20 +334,22 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private fun pour(dt: Float) {
         if (pouring <= 0f) return
         pouring += dt
-        val due = minOf(POUR_COUNT, (pouring * 14f).toInt())
-        val base = hero?.at ?: return
+        val due = minOf(POUR_COUNT, (pouring * 22f).toInt())
         val up = gravity.down * -1f
-        val roomAbove = (room.cast(base + up * 0.1f, up)?.distance ?: 1.5f).coerceIn(0.4f, 1.6f)
+        // A wide shower across the middle of what the player can see, let go well above whatever is down.
+        val flat = Vector3(ahead.x, 0f, ahead.z).normalize()
+        val across = Vector3(-flat.z, 0f, flat.x)
         while (spill.size < due) {
-            val a = spill.size * 2.4f
-            val side = (if (abs(up.y) < 0.9f) Vector3(0f, 1f, 0f) else Vector3(1f, 0f, 0f)).let { Vector3.cross(it, up).normalize() }
-            val spread = 0.05f + 0.05f * (spill.size % 5)
-            val off = side * (spread * Math.cos(a.toDouble()).toFloat()) + Vector3.cross(up, side) * (spread * Math.sin(a.toDouble()).toFloat())
-            spill.add(marble(tin[spill.size % tin.size], base + up * (roomAbove * 0.9f) + off, POUR_R, true).also { world.addChild(it) })
+            val i = spill.size
+            val at = eye + flat * (2.0f + 1.7f * ((i * 0.754f) % 1f)) + across * (((i * 0.618f) % 1f - 0.5f) * 2.4f)
+            val room = room.cast(at, up)?.distance ?: 2f
+            val from = at + up * (minOf(room - 0.1f, 1.6f) * (0.55f + 0.45f * ((i * 0.37f) % 1f)))
+            val push = across * dice() + flat * dice() + up * dice()
+            spill.add(marble(tin[i % tin.size], from, POUR_R, true, push).also { world.addChild(it) })
         }
         if (spill.size >= POUR_COUNT) {
             pouring = 0f
-            say = "All yours. Pinch anywhere."
+            say = "Now tip the room. Pinch any surface."
             Log.i(TAG, "POURED ${spill.size}")
         }
     }
@@ -388,6 +395,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
         if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
             ways.filter { Vector3.dot(it, gravity.down) < 0.9f }.randomOrNull()?.let { turn(it, eye + it * 2f) }
+        hint.tick(dt, if (level == 1 && used == 0 && puzzle != null) p else null, cupAt)
         val z = puzzle ?: return
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
@@ -431,4 +439,4 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
 /** How near the cup counts as nearly there. */
 private const val CATCH = 0.45f
-const val POUR_R = 0.026f
+const val POUR_R = 0.046f

@@ -120,6 +120,7 @@ def contour():
     dusk, ink = m.param('Dusk', 'float', 0.6), m.param('Ink', 'float', 1.0)
     beacon, bon = m.param('Beacon', 'vector3', (0, 0, 0)), m.param('BeaconOn', 'float', 0.0)
     lamp, lon = m.param('Lamp', 'vector3', (0, 0, 0)), m.param('LampOn', 'float', 0.0)
+    eye, words = m.param('Eye', 'vector3', (0, 1.6, 0)), m.param('WordsWay', 'vector3', (0, -0.35, -0.94))
     P = position(m)
     px = mag(ddx(P)) + mag(ddy(P)) + 1e-5            # metres covered by one pixel here
 
@@ -139,6 +140,13 @@ def contour():
     d = dist(P, org)
     swept = 1.0 - smooth(d, front - 0.25, front)     # 1 where the new down has arrived
     L, H = mix(lo, ln, swept), mix(ho, hn, swept)
+    # The lines are loudest near the marble and the cup, and step aside for the words.
+    near = clamp(expf(dist(P, lamp) * -0.55) * lon + expf(dist(P, beacon) * -0.55) * bon)
+    look = norm(P - eye)
+    offy = absv(dot(look - words, m.node('ND_combine3_vector3', 'vector3', in1=0.0, in2=1.0, in3=0.0)))
+    offx = mag((look - words) * m.node('ND_combine3_vector3', 'vector3', in1=1.0, in2=0.0, in3=1.0))
+    behind_words = (1.0 - smooth(offy, 0.05, 0.10)) * (1.0 - smooth(offx, 0.28, 0.42))
+    L = L * mix(0.42, 1.15, near) * (1.0 - behind_words * 0.9)
     # Low ground is ember, high ground is bone, so "lower" reads without a legend.
     col = mixc((1.0, 0.34, 0.06), (0.93, 0.88, 0.80), smooth(H, 0.1, 3.2))
     q = (d - front) / 0.028

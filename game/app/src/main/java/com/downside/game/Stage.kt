@@ -65,7 +65,7 @@ fun Stage() {
             last = now
             hmd.latestData?.hmdPose?.let {
                 val ahead = it.rotation.rotateVector(Vector3(0f, 0f, -1f))
-                g.see(it.position, ahead)
+                g.see(it.position, ahead, words.root.at)
                 words.tick(g.say, g.count, it.position, ahead, dt)
             }
             g.tick(dt)
