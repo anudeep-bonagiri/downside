@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Write the game's shader graph materials as USDA text. Run it after changing a look, then build.
+
+Each look is ordinary math on Node objects. Every node is checked against PICO's own node definitions.
+"""
+import glob, os, sys, uuid
+import xml.etree.ElementTree as ET
+
+LIB = os.path.expanduser('~/Library/PICO/sdk/6.3/editor/Spatial Editor.app/Contents/Resources/materialx')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../editor-asset/src/main/res3d/SpatialPackContent/Sources/Scenes/Looks.usda')
+USD = {'float': 'float', 'vector3': 'float3', 'color3': 'color3f', 'string': 'string', 'integer': 'int', 'boolean': 'bool'}
+DEFS = {}
+for f in glob.glob(LIB + '/**/*.mtlx', recursive=True):
+    try:
+        root = ET.parse(f).getroot()
+    except ET.ParseError:
+        continue
+    for d in root.iter('nodedef'):
+        DEFS.setdefault(d.get('name'), {i.get('name'): i.get('type') for i in d.findall('input')})
+
+
+def lit(v):
+    if isinstance(v, (tuple, list)): return '(' + ', '.join(repr(float(x)) for x in v) + ')'
+    if isinstance(v, str): return f'"{v}"'
+    if isinstance(v, bool): return str(int(v))
+    return repr(float(v))
+
+
+class Mat:
+    def __init__(self, name, blend='OPAQUE', cull='BACK', depth_write=True, tone=True):
+        self.name, self.blend, self.cull, self.dw, self.tone = name, blend, cull, depth_write, tone
+        self.params, self.nodes, self.memo = [], [], {}
+
+    def param(self, name, kind, default):
+        self.params.append((name, kind, default))
+        return N(self, f'</Root/{self.name}.inputs:{name}>', kind)
+
+    def node(self, nd, kind, **inp):
+        types = DEFS.get(nd)
+        if types is None: sys.exit(f'{self.name}: PICO has no node called {nd}')
+        for k in inp:
+            if k not in types: sys.exit(f'{self.name}: {nd} has no input {k}, it has {list(types)}')
+        key = (nd, tuple((k, v.ref if isinstance(v, N) else str(v)) for k, v in sorted(inp.items())))
+        if key in self.memo: return self.memo[key]
+        nm = f'n{len(self.nodes)}_{[p for p in nd.split("_") if p][1]}'
+        body = [f'uniform token info:id = "{nd}"']
+        for k, v in inp.items():
+            t = USD[types[k]]
+            if isinstance(v, N):
+                if USD[v.kind] != t: sys.exit(f'{self.name}: {nd}.{k} wants {types[k]}, got {v.kind}')
+                body.append(f'{t} inputs:{k}.connect = {v.ref}')
+            else:
+                body.append(f'{t} inputs:{k} = {lit(v)}')
+        body.append(f'{"token" if kind == "surface" else USD[kind]} outputs:out')
+        self.nodes.append((nm, body))
+        n = N(self, f'</Root/{self.name}/{nm}.outputs:out>', kind)
+        self.memo[key] = n
+        return n
+
+    def text(self, surface):
+        o = [f'    def Material "{self.name}" (', '        customData = {',
+             f'            bool applyToneMapping = {int(self.tone)}', f'            string blendingMode = "{self.blend}"',
+             f'            string cullingMode = "{self.cull}"', '            bool depthTest = 1', f'            bool depthWrite = {int(self.dw)}',
+             '            string materialType = "SHADER_GRAPH"', '            float opacityThreshold = 0',
+             f'            string shaderGraphGuid = "{uuid.uuid5(uuid.NAMESPACE_DNS, "downside." + self.name)}"', '        }', '    )', '    {']
+        o += [f'        {USD[k]} inputs:{n} = {lit(d)}' for n, k, d in self.params]
+        o.append(f'        token outputs:mtlx:surface.connect = {surface.ref}')
+        for nm, body in self.nodes:
+            o += ['', f'        def Shader "{nm}"', '        {'] + ['            ' + b for b in body] + ['        }']
+        return '\n'.join(o + ['    }'])
+
+
+class N:
+    def __init__(s, m, ref, kind): s.m, s.ref, s.kind = m, ref, kind
+    def _op(s, op, o, swap=False):
+        scalar = isinstance(o, (int, float)) or (isinstance(o, N) and o.kind == 'float')
+        fa = 'FA' if s.kind != 'float' and scalar else ''
+        a, b = (o, s) if swap else (s, o)
+        return s.m.node(f'ND_{op}_{s.kind}{fa}', s.kind, in1=a, in2=b)
+    def __add__(s, o): return s._op('add', o)
+    __radd__ = __add__
+    def __sub__(s, o): return s._op('subtract', o)
+    def __rsub__(s, o): return s._op('subtract', o, True)
+    def __mul__(s, o): return s._op('multiply', o)
+    __rmul__ = __mul__
+    def __truediv__(s, o): return s._op('divide', o)
+    def __neg__(s): return s * -1.0
+
+
+def f1(op, x, **k): return x.m.node(f'ND_{op}_{x.kind}', x.kind, **{'in': x}, **k)
+def absv(x): return f1('absval', x)
+def fract(x): return f1('fractional', x)
+def expf(x): return f1('exp', x)
+def sinf(x): return f1('sin', x)
+def deriv(op, x):
+    nd = f'ND_{op}_{x.kind}'
+    return x.m.node(nd, x.kind, **{list(DEFS[nd])[0]: x})
+def ddx(x): return deriv('ddx', x)
+def ddy(x): return deriv('ddy', x)
+def norm(x): return f1('normalize', x)
+def mag(x): return x.m.node('ND_magnitude_vector3', 'float', **{'in': x})
+def clamp(x, lo=0.0, hi=1.0): return f1('clamp', x, low=lo, high=hi)
+def maxf(a, b): return a._op('max', b)
+def minf(a, b): return a._op('min', b)
+def dot(a, b): return a.m.node('ND_dotproduct_vector3', 'float', in1=a, in2=b)
+def dist(a, b): return a.m.node('ND_distance_vector3', 'float', in1=a, in2=b)
+def smooth(x, lo, hi): return f1('smoothstep', x, low=lo, high=hi)
+def mix(a, b, t): return t.m.node('ND_mix_float', 'float', bg=a, fg=b, mix=t)
+def mixc(a, b, t): return t.m.node('ND_mix_color3', 'color3', bg=a, fg=b, mix=t)
+def position(m, space='world'): return m.node('ND_position_vector3', 'vector3', space=space)
+def normal(m, space='world'): return m.node('ND_normal_vector3', 'vector3', space=space)
+
+
+def contour():
+    """The room as a night map: dusk over everything, height lines above whatever is down."""
+    m = Mat('Contour', blend='TRANSPARENT')
+    old, new = m.param('OldDown', 'vector3', (0, -1, 0)), m.param('NewDown', 'vector3', (0, -1, 0))
+    old0, new0 = m.param('OldGround', 'float', 0.0), m.param('NewGround', 'float', 0.0)
+    org, front = m.param('Origin', 'vector3', (0, 0, 0)), m.param('Front', 'float', 50.0)
+    dusk, ink = m.param('Dusk', 'float', 0.6), m.param('Ink', 'float', 1.0)
+    P = position(m)
+    px = mag(ddx(P)) + mag(ddy(P)) + 1e-5            # metres covered by one pixel here
+
+    def lines(down, ground):
+        h = dot(P, down) * -1.0 - ground
+        g = absv(ddx(h)) + absv(ddy(h)) + 1e-6
+        steep = smooth(g / px, 0.06, 0.22)           # flat ground has no height lines
+        def line(step, width):
+            f = absv(fract(h / step + 0.5) - 0.5)    # distance to the nearest line, in steps
+            w = g / step                             # one pixel, in steps
+            fade = 1.0 - smooth(w, 0.22, 0.5)        # too dense to read: let go
+            return (1.0 - smooth(f, w * width, w * (width + 1.0))) * fade
+        return h, maxf(line(0.1, 0.35) * 0.42, line(0.5, 0.9)) * steep
+
+    ho, lo = lines(old, old0)
+    hn, ln = lines(new, new0)
+    d = dist(P, org)
+    swept = 1.0 - smooth(d, front - 0.25, front)     # 1 where the new down has arrived
+    L, H = mix(lo, ln, swept), mix(ho, hn, swept)
+    # Low ground is ember, high ground is bone, so "lower" reads without a legend.
+    col = mixc((1.0, 0.42, 0.10), (0.96, 0.90, 0.78), clamp(H / 2.4))
+    q = (d - front) / 0.05
+    crest = expf(q * q * -1.0)                       # the bright edge of the sweep
+    behind = front - d
+    trail = expf(maxf(behind, 0.0) * -2.2) * smooth(behind, 0.0, 0.05)
+    up = dot(normal(m), new) * -1.0
+    ground = smooth(up, 0.75, 0.98) * (1.0 - smooth(absv(hn), 0.02, 0.35)) * swept * 0.10
+    a_line = clamp((L * (trail * 1.5 + 1.0) + crest * 0.9 + trail * 0.35 + ground) * ink)
+    rgb = mixc((0.012, 0.020, 0.024), col, a_line)
+    return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=rgb, opacity=clamp(maxf(a_line, dusk))))
+
+
+MATS = [contour]
+HEAD = '#usda 1.0\n(\n    defaultPrim = "Root"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\ndef Xform "Root"\n{\n'
+if __name__ == '__main__':
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    text = HEAD + '\n\n'.join(f() for f in MATS) + '\n}\n'
+    open(OUT, 'w').write(text)
+    print('wrote', os.path.normpath(OUT), text.count('def Shader'), 'nodes')
