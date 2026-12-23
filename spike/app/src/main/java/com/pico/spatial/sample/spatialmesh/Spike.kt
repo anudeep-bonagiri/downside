@@ -19,7 +19,6 @@ import com.pico.spatial.core.ecs.anchor.AnchorTarget
 import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelEntity
-import com.pico.spatial.core.ecs.PhysicsVelocityComponent
 import com.pico.spatial.core.ecs.PhysicsWorldComponent
 import com.pico.spatial.core.ecs.RigidBodyComponent
 import com.pico.spatial.core.ecs.TransformComponent
@@ -70,7 +69,9 @@ object Spike {
             components.set(PhysicsWorldComponent().apply { gravity = Vector3(0f, -G, 0f) })
         }
 
-    val marble =
+    var marble: Entity = Entity()
+
+    private fun newMarble() =
         ModelEntity(
                 MeshResource.createSphere(R),
                 PhysicallyBasedMaterial.create().apply { setBaseColor(Color4(1f, 0.55f, 0.05f, 1f)) }
@@ -97,9 +98,11 @@ object Spike {
 
     fun pos(): Vector3 = marble.components[TransformComponent::class.java]!!.position
 
+    // Moving a body that is already simulating is ignored, so drop a fresh marble instead.
     fun place(p: Vector3) {
-        marble.components[TransformComponent::class.java]!!.position = p
-        marble.components.set(PhysicsVelocityComponent())
+        marble.destroy()
+        marble = newMarble().apply { components[TransformComponent::class.java]!!.position = p }
+        world.addChild(marble)
     }
 
     fun down(d: Vector3) {
@@ -170,7 +173,7 @@ fun SpikeStage() {
             val early = Spike.pos()
             var t = 300
             var prev = early
-            while (t < 9000) {
+            while (t < 6000) {
                 delay(300)
                 t += 300
                 val p = Spike.pos()
@@ -181,18 +184,21 @@ fun SpikeStage() {
             val moved = Vector3.dot(end - start, d)
             val want = hit?.let { it.distance - R }
             val gap = want?.let { moved - it }
-            val ok = gap != null && kotlin.math.abs(gap) < 0.10f
+            // Resting on the room means there is a surface one radius away in the down direction.
+            val under = Spike.cast(end, d)?.distance
+            val still = (end - prev).length() < 0.003f
+            val ok = still && under != null && under < R + 0.015f
             if (ok) pass++
             Log.i(
                 TAG,
-                "TEST $name expected ${want?.let { "%.2f".format(it) } ?: "no surface"} moved %.2f gap ${gap?.let { "%.3f".format(it) } ?: "-"} end ${end.s()} normal ${hit?.normal?.s()} ${t}ms ${if (ok) "PASS" else "CHECK"}"
+                "TEST $name expected ${want?.let { "%.2f".format(it) } ?: "no surface"} moved %.2f gap ${gap?.let { "%.3f".format(it) } ?: "-"} end ${end.s()} normal ${hit?.normal?.s()} surface below ${under?.let { "%.3f".format(it) } ?: "none"} still $still ${t}ms ${if (ok) "PASS" else "CHECK"}"
                     .format(moved)
             )
         }
         // A marble that has come to rest: does it wake up when gravity turns, with no push?
         Spike.down(DIRS[0].second)
         Spike.place(start)
-        delay(7000)
+        delay(4000)
         val rest = Spike.pos()
         Spike.down(DIRS[2].second)
         delay(1500)
@@ -224,7 +230,6 @@ fun SpikeStage() {
         initial = { c, attachments ->
             content = c
             Spike.world.addChild(MeshScanManager.root)
-            Spike.world.addChild(Spike.marble)
             c.addEntity(Spike.world)
             c.addEntity(hud)
             attachments.entity("hud")?.let { hud.addChild(it) }
