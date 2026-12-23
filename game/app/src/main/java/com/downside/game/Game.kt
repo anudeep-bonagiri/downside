@@ -25,6 +25,7 @@ fun Vector3.s() = "(%.2f,%.2f,%.2f)".format(x, y, z)
 private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
 private const val POUR_EVERY = 3
 private const val POUR_COUNT = 50
+private const val FREE_TIME = 16f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
@@ -48,6 +49,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val lastCups = ArrayDeque<Vector3>()
     private var letGo = Vector3.ZERO
     private var pulling = false
+    private var free = false
     private var landed = false
 
     /** The hero touched the room at [at]. Only what is under it counts as landing, not the wall it is leaving. */
@@ -142,9 +144,29 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private fun wake() {
         val h = hero ?: return
         put(h.at, h.components[TransformComponent::class.java]!!.quaternion, speed)
+        for (i in spill.indices) {
+            val old = spill[i]
+            val q = old.components[TransformComponent::class.java]!!.quaternion
+            spill[i] = marble(tin[i % tin.size], old.at, POUR_R, true).also { it.put(turn = q); world.addChild(it) }
+            old.destroy()
+        }
     }
 
+    /** Every puzzle starts from the real floor, so the room comes back to itself first. */
     private fun next() {
+        free = false
+        val floor = ways.firstOrNull { it.y < -0.95f } ?: ways.first()
+        if (Vector3.dot(floor, gravity.down) > 0.98f) return pick()
+        val under = room.cast(eye, floor)?.position ?: (eye + floor)
+        sound.play("flip", under, 0.6f)
+        gravity.turn(floor, under, eye)
+        later(2.6f) {
+            clearSpill()
+            pick()
+        }
+    }
+
+    private fun pick() {
         val (turns, hoops) = STEPS[minOf(level, STEPS.size - 1)]
         scope.launch {
             val began = System.nanoTime()
@@ -211,8 +233,17 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private fun turn(raw: Vector3, touch: Vector3) {
         // Walls are never scanned perfectly flat. Close to a true face means that face.
         val to = ways.firstOrNull { Vector3.dot(it, raw) > 0.97f } ?: raw
-        if (puzzle == null || wait >= 0f || gravity.turning) return
+        if (gravity.turning) return
         if (Vector3.dot(to, gravity.down) > 0.98f) return
+        if (free && pouring == 0f) {
+            // The toy: a room full of marbles and no limit.
+            sound.play("flip", touch, 0.9f)
+            gravity.turn(to, touch, eye)
+            wait = maxOf(wait, 7f)
+            Log.i(TAG, "SLOSH to ${to.s()} with ${spill.size}")
+            return
+        }
+        if (puzzle == null || wait >= 0f) return
         if (flips == 0) return sound.tap(touch, 0.3f)
         flips--
         used++
@@ -247,7 +278,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         Log.i(TAG, "HOME level $level used $used best ${p.best}")
         if (level % POUR_EVERY == 0) {
             pouring = 0.01f
-            later(9f) { clearSpill(); next() }
+            free = true
+            later(FREE_TIME) { next() }
         } else later(2.8f) { next() }
     }
 
@@ -273,6 +305,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
         if (spill.size >= POUR_COUNT) {
             pouring = 0f
+            say = "All yours. Pinch anywhere."
             Log.i(TAG, "POURED ${spill.size}")
         }
     }
@@ -315,6 +348,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
         last = p
 
+        if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
+            ways.filter { Vector3.dot(it, gravity.down) < 0.9f }.randomOrNull()?.let { turn(it, eye + it * 2f) }
         val z = puzzle ?: return
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
