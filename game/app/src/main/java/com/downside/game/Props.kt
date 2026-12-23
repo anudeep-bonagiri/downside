@@ -298,8 +298,13 @@ class Trail(looks: Looks, parent: Entity) {
     fun clear() = path.clear()
 
     fun tick(at: Vector3?) {
-        if (at != null && (path.isEmpty() || (path.first() - at).length() > 0.022f)) path.addFirst(at)
-        else if (path.isNotEmpty()) path.removeLast()
+        if (at != null && path.isEmpty()) path.addFirst(at)
+        else if (at != null && (path.first() - at).length() > 0.036f) {
+            // A fast marble covers many beads' worth in one frame, so fill the way in.
+            val from = path.first()
+            val n = minOf(beads.size, ((at - from).length() / 0.036f).toInt())
+            for (i in 1..n) path.addFirst(from + (at - from) * (i / n.toFloat()))
+        } else if (path.isNotEmpty()) path.removeLast()
         while (path.size > beads.size) path.removeLast()
         beads.forEachIndexed { i, b -> path.getOrNull(i)?.let { b.put(it, scale = 1f - i / 42f) } ?: b.put(Vector3(0f, -50f, 0f)) }
     }

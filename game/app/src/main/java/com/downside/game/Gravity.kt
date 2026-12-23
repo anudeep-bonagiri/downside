@@ -62,6 +62,7 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
     var drawn = false
         private set
     private var mark = 0f
+    private var origin = Vector3.ZERO
 
     fun turn(to: Vector3, touch: Vector3, from: Vector3) {
         if (turning) return
@@ -73,6 +74,8 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         look.setParameter("OldGround", ground(down, from))
         look.setParameter("NewDown", to)
         look.setParameter("NewGround", ground(to, from))
+        look.setParameter("OldOrigin", origin)
+        origin = touch
         look.setParameter("Origin", touch)
         look.setParameter("Front", 0f)
         next = to

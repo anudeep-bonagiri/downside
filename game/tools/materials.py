@@ -116,6 +116,7 @@ def contour():
     m = Mat('Contour', blend='TRANSPARENT', depth_write=False)
     old, new = m.param('OldDown', 'vector3', (0, -1, 0)), m.param('NewDown', 'vector3', (0, -1, 0))
     old0, new0 = m.param('OldGround', 'float', 0.0), m.param('NewGround', 'float', 0.0)
+    org0 = m.param('OldOrigin', 'vector3', (0, 0, 0))
     org, front = m.param('Origin', 'vector3', (0, 0, 0)), m.param('Front', 'float', 50.0)
     dusk, ink = m.param('Dusk', 'float', 0.6), m.param('Ink', 'float', 1.0)
     beacon, bon = m.param('Beacon', 'vector3', (0, 0, 0)), m.param('BeaconOn', 'float', 0.0)
@@ -160,20 +161,23 @@ def contour():
     crest = expf(q * q * -1.0)                       # the bright edge of the sweep
     behind = front - d
     trail = expf(maxf(behind, 0.0) * -4.5) * smooth(behind, 0.0, 0.05)
-    slope = (absv(ddx(dot(P, new))) + absv(ddy(dot(P, new)))) / px      # 0 on ground; scanned normals cannot be trusted
     # Whatever is down glows like coals, hottest where it was pinched, and wears rings where walls wear lines.
-    flat = (1.0 - smooth(slope, 0.05, 0.16)) * (1.0 - smooth(absv(hn), 0.25, 0.60)) * swept * newink
-    coals = expf(maxf(H, 0.0) * -2.6) * mix(oldink, newink, swept) * (1.0 - behind_words * 0.7) * mix(0.17, expf(d * -0.75) * 0.20 + 0.035, flat)
-    gd = (absv(ddx(d)) + absv(ddy(d)) + 1e-6) / 0.4
-    fr = absv(fract(d / 0.4 + 0.5) - 0.5)
-    hoops = (1.0 - smooth(fr, gd * 0.5, gd * 1.6)) * (1.0 - smooth(gd, 0.2, 0.5)) * expf(d * -0.35) * 0.75 * flat * loud * (1.0 - behind_words)
+    def embers(down, h, away, drawn):
+        slope = (absv(ddx(dot(P, down))) + absv(ddy(dot(P, down)))) / px     # 0 on ground; scanned normals cannot be trusted
+        flat = (1.0 - smooth(slope, 0.05, 0.16)) * (1.0 - smooth(absv(h), 0.25, 0.60))
+        glow = expf(maxf(h, 0.0) * -2.6) * mix(0.17, expf(away * -0.75) * 0.20 + 0.035, flat)
+        gd = (absv(ddx(away)) + absv(ddy(away)) + 1e-6) / 0.4
+        fr = absv(fract(away / 0.4 + 0.5) - 0.5)
+        rings = (1.0 - smooth(fr, gd * 0.5, gd * 1.6)) * (1.0 - smooth(gd, 0.2, 0.5)) * expf(away * -0.35) * 0.75 * flat * loud
+        return (glow + rings) * drawn
+    floor = mix(embers(old, ho, dist(P, org0), oldink), embers(new, hn, d, newink), swept) * (1.0 - behind_words * 0.9)
     s1, s2 = (d - 0.15) / 0.006, (d - 0.24) / 0.004
     stamp = (expf(s1 * s1 * -1.0) + expf(s2 * s2 * -1.0) * 0.55 + (1.0 - smooth(d, 0.02, 0.05))) * mark   # where the pinch landed
     # Slow rings spreading from the cup, so it can be found from anywhere in the room.
     b = dist(P, beacon)
     w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
-    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + coals + hoops + stamp + shell * 0.16 + call * 0.8) * ink)
+    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + floor + stamp + shell * 0.16 + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
     n = normal(m)
     def pool(at, reach, on):
