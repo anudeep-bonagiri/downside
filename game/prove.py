@@ -25,10 +25,10 @@ for room in ('livingroom_day', 'bedroom_day'):
     ok = start(room); until('LEVEL 1', 10)
     adb('shell', 'am', 'broadcast', '-a', 'com.downside.PINCH', '--ez', 'auto', 'true', '--ef', 'tempo', '3'); t0 = time.time(); until(f'HOME level {WANT} ', 60); took = time.time() - t0
     L = log(); homes = [l for l in L if l.startswith('HOME')]; best = [l for l in homes if (m := re.search(r'used (\d+) best (\d+)', l)) and m[1] == m[2]]
-    off = [float(l.rsplit(' ', 1)[1]) for l in L if l.startswith('REST')]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')]
+    off, air = ([float(re.search(w + r' (-?[\d.]+)', l)[1]) for l in L if l.startswith('REST')] for w in ('off', 'gap')); fps = [int(l.split()[1]) for l in L if l.startswith('FPS')]
     again = sum(l.startswith('AGAIN') for l in L); crash = 'FATAL' in adb('logcat', '-d', '-b', 'crash') and APP in adb('logcat', '-d', '-b', 'crash')
-    check(room, ok and len(homes) >= WANT and len(best) == len(homes) and not again and not crash,
-          f'{len(homes)} puzzles in a row solved in {took:.0f} s at triple speed with the planned answer, {again} failed, landings at most {max(off or [0])*100:.1f} cm off plan, '
+    check(room, ok and len(homes) >= WANT and len(best) == len(homes) and not again and not crash and off and max(air) < .02,
+          f'{len(homes)} puzzles in a row solved in {took:.0f} s at triple speed with the planned answer, {again} failed, landings at most {max(off or [0])*100:.1f} cm off plan and {max(air or [0])*100:.1f} cm off the surface, '
           f'{sum("POURED" in l for l in L)} pours of 50, frame rate {min(fps)} to {max(fps)}, '
           f'{len({re.search("rests (.*) answer", l)[1] for l in L if l.startswith("LEVEL")})} different of {sum(l.startswith("LEVEL") for l in L)}')
 

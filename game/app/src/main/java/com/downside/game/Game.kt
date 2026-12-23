@@ -423,13 +423,13 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val pull = if (drawn) (flat * 14f - side * 7.5f) * (h.mass * t * t) else Vector3.ZERO
         if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
         // No wall is perfectly square, and a perfect ball would creep along it for ever. Real glass stops.
-        slow = if (landed && !drawn && speed.length() < 0.08f * t) slow + dt * t else 0f
+        slow = if (landed && !drawn && speed.length() < 0.08f * t && gap(p) < 0.012f) slow + dt * t else 0f
         if (landed) h.components[RigidBodyComponent::class.java]?.let { b ->
             val want = (if (slow > 0.12f) 60f else 3.5f) * t
             if (b.linearDamping != want) b.linearDamping = want
         }
         pulling = drawn
-        if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
+        if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f gap %.3f".format((p - it.to).length(), gap(p))) }
         val lost = (p - eye).length() > 14f
         if (used == 0 && still > 0.5f && (p - z.start).length() > 0.12f) {
             // It did not settle where the plan says. Quietly pick another puzzle.
@@ -443,6 +443,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         else if (lost || flips == 0 && !gravity.turning && (still > 0.7f || sinceTurn > 9f)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }
+
+    /** Air between the marble and what is under it. */
+    private fun gap(p: Vector3) = (room.cast(p, gravity.down)?.distance ?: 9f) - HERO
 
     private fun near(a: Vector3, b: Vector3, c: Vector3): Float {
         val ab = b - a
