@@ -160,16 +160,20 @@ def contour():
     crest = expf(q * q * -1.0)                       # the bright edge of the sweep
     behind = front - d
     trail = expf(maxf(behind, 0.0) * -4.5) * smooth(behind, 0.0, 0.05)
-    up = dot(normal(m), new) * -1.0
-    ground = smooth(up, 0.75, 0.98) * (1.0 - smooth(absv(hn), 0.02, 0.35)) * swept * 0.10
-    coals = expf(maxf(H, 0.0) * -2.6) * 0.20 * mix(oldink, newink, swept) * (1.0 - behind_words * 0.7)   # whatever is down glows like coals
+    slope = (absv(ddx(dot(P, new))) + absv(ddy(dot(P, new)))) / px      # 0 on ground; scanned normals cannot be trusted
+    # Whatever is down glows like coals, hottest where it was pinched, and wears rings where walls wear lines.
+    flat = (1.0 - smooth(slope, 0.05, 0.16)) * (1.0 - smooth(absv(hn), 0.25, 0.60)) * swept * newink
+    coals = expf(maxf(H, 0.0) * -2.6) * mix(oldink, newink, swept) * (1.0 - behind_words * 0.7) * mix(0.17, expf(d * -0.75) * 0.20 + 0.035, flat)
+    gd = (absv(ddx(d)) + absv(ddy(d)) + 1e-6) / 0.4
+    fr = absv(fract(d / 0.4 + 0.5) - 0.5)
+    hoops = (1.0 - smooth(fr, gd * 0.5, gd * 1.6)) * (1.0 - smooth(gd, 0.2, 0.5)) * expf(d * -0.35) * 0.75 * flat * loud * (1.0 - behind_words)
     s1, s2 = (d - 0.15) / 0.006, (d - 0.24) / 0.004
     stamp = (expf(s1 * s1 * -1.0) + expf(s2 * s2 * -1.0) * 0.55 + (1.0 - smooth(d, 0.02, 0.05))) * mark   # where the pinch landed
     # Slow rings spreading from the cup, so it can be found from anywhere in the room.
     b = dist(P, beacon)
     w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
-    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + ground + coals + stamp + shell * 0.16 + call * 0.8) * ink)
+    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + coals + hoops + stamp + shell * 0.16 + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
     n = normal(m)
     def pool(at, reach, on):

@@ -26,7 +26,7 @@ private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
 private const val POUR_EVERY = 3
 private const val POUR_COUNT = 50
 private const val FREE_TIME = 16f
-private const val DUSK = 0.88f
+private const val DUSK = 0.93f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
@@ -290,7 +290,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             sound.play("flip", touch, 0.9f)
             gravity.turn(to, touch, eye)
             show(touch)
-            say = "The ${face(to)} is the floor now"
+            say = now(to)
             wait = maxOf(wait, 7f)
             Log.i(TAG, "SLOSH to ${to.s()} with ${spill.size}")
             return
@@ -306,7 +306,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         show(touch)
         Log.i(TAG, "TURN $used to ${to.s()} at ${touch.s()} marble ${hero?.at?.s()}")
         tell()
-        if (level <= POUR_EVERY) say = "The ${face(to)} is the floor now"
+        if (level <= POUR_EVERY) say = now(to)
     }
 
     private fun again() {
@@ -346,7 +346,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 }
                 cup.root.enabled = false
                 say = "Here comes the whole tin"
-                gravity.duskGoal = 0.90f
+                gravity.duskGoal = 0.94f
                 pouring = 0.01f
                 free = true
                 later(FREE_TIME) { next() }
@@ -446,7 +446,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         last = p
 
         if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
-            ways.filter { Vector3.dot(it, gravity.down) < 0.9f && (Vector3.dot(it, ahead) > 0.7f || abs(it.y) > 0.9f) }.randomOrNull()?.let { turn(it, room.cast(eye + ahead * 1.6f, it)?.position ?: (eye + it * 2f)) }
+            ways.filter { Vector3.dot(it, gravity.down) < 0.9f && (Vector3.dot(it, ahead) > 0.7f || abs(it.y) > 0.9f) }.maxByOrNull { it.y - 0.5f * it.z * ahead.z }?.let { turn(it, room.cast(eye + ahead * 1.6f, it)?.position ?: (eye + it * 2f)) }
         hint.tick(dt, if (level == 1 && used == 0 && puzzle != null) p else null, cupAt)
         val z = puzzle ?: return
         if (wait >= 0f) return
@@ -481,6 +481,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         else if (lost || flips == 0 && !gravity.turning && (still > 0.7f || sinceTurn > 9f)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }
+
+    private fun now(to: Vector3) = face(to).let { if (it == "floor") "Back to the floor" else "The $it is the floor now" }
 
     /** What the player would call the surface that way. */
     private fun face(down: Vector3?) = (down?.y ?: 0f).let { if (it > 0.7f) "ceiling" else if (it < -0.7f) "floor" else "wall" }

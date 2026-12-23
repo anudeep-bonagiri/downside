@@ -134,6 +134,8 @@ class Puzzles(private val room: Room) {
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
                 score += hoops.size
+                // The very first fall should be the grandest: long, and right in front of the player.
+                if (avoid.isEmpty()) score += 1.2f * minOf(3f, (s.at - from).length()) + 14f * (Vector3.dot((s.at - eye).normalize(), ahead) + Vector3.dot((from - eye).normalize(), ahead) - 1.8f)
                 // Not the same puzzle again: a new cup matters most, then a new start, then a new first move.
                 for ((n, old) in avoid.withIndex()) {
                     val fresh = 1f - n * 0.2f
