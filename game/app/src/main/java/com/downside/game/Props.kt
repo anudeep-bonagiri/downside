@@ -86,7 +86,7 @@ class Looks(private val bundle: AssetBundle) {
             glass(Color3(0.30f, 0.015f, 0.02f), Color3(1f, 0.30f, 0.20f), r),
             glass(Color3(0.02f, 0.22f, 0.12f), Color3(0.62f, 0.95f, 0.55f), r),
             glass(Color3(0.55f, 0.53f, 0.48f), Color3(1f, 0.97f, 0.90f), r)
-        )
+        ).onEach { it.setParameter("Glow", 1.1f) }
 
     val brass =
         PhysicallyBasedMaterial.create().apply {
@@ -193,9 +193,37 @@ class Hint(looks: Looks, parent: Entity) {
     }
 }
 
+/** Fine dust that always drifts the way down points, so the pull can be seen before anything falls. */
+class Dust(looks: Looks, parent: Entity) {
+    private val look = looks.halo(Color3(1f, 0.80f, 0.55f), 0.75f)
+    private val mesh = lathe(listOf(0.0004f to -0.075f, 0.0030f to -0.045f, 0.0042f to 0f, 0.0030f to 0.045f, 0.0004f to 0.075f), 8)
+    private val at = Array(COUNT) { Vector3(spread(), spread(), spread()) }
+    private val motes = List(COUNT) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
+    private var drift = Vector3.ZERO
+
+    fun tick(dt: Float, middle: Vector3, down: Vector3, on: Boolean) {
+        drift = drift + ((if (on) down * 0.55f else Vector3.ZERO) - drift) * minOf(1f, dt * 2.5f)
+        val turn = upTo(down * -1f)
+        motes.forEachIndexed { i, m ->
+            // Each has its own pace. One that leaves the box comes back in on the other side.
+            val p = at[i] + drift * (dt * (0.6f + 0.8f * i / COUNT))
+            at[i] = Vector3(wrap(p.x - middle.x) + middle.x, wrap(p.y - middle.y) + middle.y, wrap(p.z - middle.z) + middle.z)
+            m.put(at[i], turn)
+        }
+    }
+
+    private fun spread() = (Math.random().toFloat() - 0.5f) * 2f * HALF
+    private fun wrap(v: Float) = v - 2f * HALF * kotlin.math.floor((v + HALF) / (2f * HALF))
+
+    private companion object {
+        const val COUNT = 80
+        const val HALF = 1.7f
+    }
+}
+
 /** Light left behind by a falling marble. */
 class Trail(looks: Looks, parent: Entity) {
-    private val look = looks.halo(Color3(1f, 0.48f, 0.12f), 0.55f)
+    private val look = looks.halo(Color3(1f, 0.52f, 0.14f), 0.85f)
     private val mesh = MeshResource.createSphere(0.075f)
     private val beads = List(40) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
     private val path = ArrayDeque<Vector3>()

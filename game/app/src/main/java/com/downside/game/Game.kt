@@ -38,6 +38,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val cup = Cup(looks)
     private val trail = Trail(looks, world)
     private val hint = Hint(looks, world)
+    private val dust = Dust(looks, world)
     private val heroLook = looks.glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), HERO)
     private val tin by lazy { looks.tin(POUR_R) }
 
@@ -162,6 +163,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Every puzzle starts from the real floor, so the room comes back to itself first. */
     private fun next() {
         free = false
+        gravity.duskGoal = 0.94f
         val floor = ways.firstOrNull { it.y < -0.95f } ?: ways.first()
         if (Vector3.dot(floor, gravity.down) > 0.98f) return pick()
         val under = room.cast(eye, floor)?.position ?: (eye + floor)
@@ -330,6 +332,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                     gravity.turn(floor, under, eye)
                 }
                 cup.root.enabled = false
+                say = "Here comes the whole tin"
+                gravity.duskGoal = 0.62f
                 pouring = 0.01f
                 free = true
                 later(FREE_TIME) { next() }
@@ -383,6 +387,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         rings.forEach { it.tick(dt) }
         quietFor -= dt
         pour(dt)
+        if (ways.isNotEmpty()) dust.tick(dt, eye + ahead * 2.4f, gravity.down, gravity.pulling)
         if (wait >= 0f) {
             wait -= dt
             if (wait < 0f) after?.also { after = null }?.invoke()

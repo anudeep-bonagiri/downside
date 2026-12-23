@@ -152,14 +152,14 @@ def contour():
     q = (d - front) / 0.028
     crest = expf(q * q * -1.0)                       # the bright edge of the sweep
     behind = front - d
-    trail = expf(maxf(behind, 0.0) * -2.2) * smooth(behind, 0.0, 0.05)
+    trail = expf(maxf(behind, 0.0) * -4.5) * smooth(behind, 0.0, 0.05)
     up = dot(normal(m), new) * -1.0
     ground = smooth(up, 0.75, 0.98) * (1.0 - smooth(absv(hn), 0.02, 0.35)) * swept * 0.10
     # Slow rings spreading from the cup, so it can be found from anywhere in the room.
     b = dist(P, beacon)
     w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
-    a_line = clamp((L * (trail * 1.5 + 1.0) + crest * 0.9 + trail * 0.35 + ground + call * 0.8) * ink)
+    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + ground + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
     n = normal(m)
     def pool(at, reach, on):

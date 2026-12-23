@@ -2,9 +2,9 @@
 
 Pinch any wall and it becomes the floor. A gravity puzzle played in the room you are sitting in, for PICO OS 6.
 
-![A marble falling up towards a brass cup on the ceiling](docs/img/fall.jpg)
+![A marble falling up through a ring to the ceiling, with a brass cup glowing on the wall](docs/img/fall.jpg)
 
-The lights go down and your room is redrawn as a height map: thin lines, one every ten centimetres, measured from whatever is down. A glass marble is resting somewhere. A small brass cup is stuck to a wall, or the ceiling. Look at a surface, pinch, and that way becomes down. The lines let go, sweep out from the spot you touched, and settle the new way. The marble falls across the room.
+The lights go down and your room is redrawn as a height map: thin lines, one every ten centimetres, measured from whatever is down. A glass marble is resting somewhere. A small brass cup is stuck to a wall, or the ceiling. Look at a surface, pinch, and that way becomes down. The lines let go, sweep out from the spot you touched, and settle the new way. The marble falls across the room. Fine dust drifts the same way, so you can always see which way is down.
 
 Drop it through the hoops and into the cup before you run out of turns. Every third puzzle, fifty marbles pour in and you can turn the room over as often as you like.
 
