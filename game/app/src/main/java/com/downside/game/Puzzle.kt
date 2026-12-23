@@ -3,9 +3,13 @@ package com.downside.game
 import com.pico.spatial.core.math.Vector3
 import kotlin.math.abs
 import kotlin.random.Random
+import kotlinx.coroutines.yield
 
 /** One straight fall: turn [down], leave [from], come to rest at [to]. */
 class Leg(val from: Vector3, val to: Vector3, val down: Vector3)
+
+/** How far around a landing must be flat. */
+private const val PATCH = 0.14f
 
 class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) {
     val start = legs.first().from
@@ -42,13 +46,19 @@ class Puzzles(private val room: Room) {
     fun fall(p: Vector3, d: Vector3): Vector3? {
         val hit = room.cast(p, d) ?: return null
         if (abs(Vector3.dot(hit.normal.normalize(), d)) < 0.985f) return null
+        // Push a whole ball along the path: thin things like leaves slip between rays.
+        val ball = room.sweep(p, d) ?: return null
+        if (abs(ball - (hit.distance - HERO)) > 0.012f) return null
         val side = (if (abs(d.y) < 0.9f) Vector3(0f, 1f, 0f) else Vector3(1f, 0f, 0f)).let { Vector3.cross(it, d).normalize() }
         val other = Vector3.cross(d, side)
         for (o in listOf(side, side * -1f, other, other * -1f)) {
-            // The marble has width: its edges must have a clear path and the same floor.
-            // Just inside its own radius, so a marble resting in a corner does not probe the wall.
-            val edge = room.cast(p + o * (HERO * 0.92f), d) ?: return null
-            if (abs(edge.distance - hit.distance) > 0.012f) return null
+            // It needs a flat patch to stop on, not the rim of a picture frame. Walls beside it are fine.
+            val land = hit.position - d * HERO
+            val beside = room.cast(land, o)?.distance ?: 9f
+            if (beside > PATCH) {
+                val wide = room.cast(land + o * PATCH, d) ?: return null
+                if (abs(wide.distance - HERO) > 0.015f) return null
+            }
         }
         return hit.position - d * HERO
     }
@@ -59,29 +69,63 @@ class Puzzles(private val room: Room) {
         return hit.distance > to.length() - 0.12f
     }
 
-    fun make(from: Vector3, down: Vector3, eye: Vector3, ahead: Vector3, ways: List<Vector3>, turns: Int, rings: Int): Puzzle? {
-        class Spot(val at: Vector3, val down: Vector3, val path: List<Leg>)
+    private class Spot(val at: Vector3, val down: Vector3, val path: List<Leg>)
+
+    /** Every place the marble can reach in exactly [turns] falls, and in no fewer square ones. */
+    private fun reach(from: Vector3, down: Vector3, eye: Vector3, ways: List<Vector3>, turns: Int): List<Spot> {
         val reached = arrayListOf(from)
         var edge = listOf(Spot(from, down, emptyList()))
-        for (depth in 1..turns) {
+        repeat(turns) {
             val next = ArrayList<Spot>()
             for (s in edge) for (d in ways) {
                 if (Vector3.dot(d, s.down) > 0.95f) continue
                 val to = fall(s.at - s.down * 0.004f, d) ?: continue
-                if ((to - s.at).length() < 0.7f || (to - eye).length() > 6f) continue
+                if ((to - s.at).length() < 0.7f || (to - eye).length() > 6f || (to - eye).length() < 0.6f) continue
                 if (reached.any { (it - to).length() < 0.25f }) continue
                 reached.add(to)
                 next.add(Spot(to, d, s.path + Leg(s.at, to, d)))
             }
             edge = next
         }
-        // Early cups go where the player is already looking. Later ones can be anywhere in sight.
-        val pick =
-            edge.filter { seen(eye, it.at) && (it.at - eye).length() > 1f }
-                .map { it to Vector3.dot((it.at - eye).normalize(), ahead) * (if (turns < 3) 3f else 1f) + seed.nextFloat() }
-                .maxByOrNull { it.second }
-                ?.first ?: return null
-        val legs = pick.path
-        return Puzzle(legs, legs.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings), down)
+        return edge
+    }
+
+    /** Places in front of the player where a marble can be let go and lands cleanly. */
+    fun starts(eye: Vector3, ahead: Vector3, down: Vector3): List<Vector3> {
+        val f = Vector3(ahead.x, 0f, ahead.z).normalize()
+        val side = Vector3(-f.z, 0f, f.x)
+        val out = ArrayList<Vector3>()
+        for (far in listOf(1.3f, 1.9f, 2.6f, 3.3f)) for (x in listOf(-0.42f, -0.2f, 0f, 0.2f, 0.42f)) {
+            val p = eye + f * far + side * (x * far) - Vector3(0f, 0.1f, 0f)
+            if (seen(eye, p) && fall(p, down) != null) out.add(p)
+        }
+        return out.shuffled(seed)
+    }
+
+    /** 1 inside the middle of the view, falling to 0 at its edge. */
+    private fun shown(eye: Vector3, ahead: Vector3, p: Vector3): Float =
+        ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
+
+    /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Vector3>): Pair<Vector3, Puzzle>? {
+        var best: Pair<Vector3, Puzzle>? = null
+        var top = -1f
+        for (let in starts(eye, ahead, down)) {
+            yield()
+            val from = fall(let, down) ?: continue
+            for (s in reach(from, down, eye, ways, turns)) {
+                if (!seen(eye, s.at)) continue
+                val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
+                var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
+                for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
+                score += hoops.size
+                for (a in avoid) if ((a - s.at).length() < 0.8f) score -= 1.6f
+                if (score > top) {
+                    top = score
+                    best = let to Puzzle(s.path, hoops, down)
+                }
+            }
+        }
+        return best
     }
 }

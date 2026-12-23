@@ -20,6 +20,7 @@ import com.pico.spatial.core.ecs.simulation.CollisionFilter
 import com.pico.spatial.core.ecs.simulation.CollisionGroup
 import com.pico.spatial.core.lifecycle.Cancellable
 import com.pico.spatial.core.math.Transform
+import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.sense.base.AnchorUpdate
 import com.pico.spatial.sense.mesh.MeshTrackingManager
@@ -102,6 +103,13 @@ class Room(private val look: Material, private val depth: Material) {
                 root.addChild(piece)
             }
     }
+
+    private val ball by lazy { ShapeResource.createSphere(HERO * 0.96f).apply { toGlobal() } }
+
+    /** How far a marble at [from] can travel along [dir] before anything stops it. */
+    fun sweep(from: Vector3, dir: Vector3, length: Float = 12f): Float? =
+        root.scene?.convexCast(ball, from, Quat(0f, 0f, 0f, 1f), dir, length, CollisionCastHitMode.NEAREST, CollisionGroup(ROOM_GROUP), root)
+            ?.results?.firstOrNull()?.distance
 
     /** First surface along a ray, in stage space. */
     fun cast(from: Vector3, dir: Vector3, length: Float = 15f): CollisionCastResult? =

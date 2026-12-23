@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelEntity
+import com.pico.spatial.core.ecs.PhysicsForceComponent
 import com.pico.spatial.core.ecs.PhysicsVelocityComponent
+import com.pico.spatial.core.ecs.RigidBodyComponent
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.ecs.resource.MeshResource
@@ -14,6 +16,8 @@ import com.pico.spatial.core.math.Color3
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 fun Vector3.s() = "(%.2f,%.2f,%.2f)".format(x, y, z)
 
@@ -22,7 +26,7 @@ private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
 private const val POUR_EVERY = 3
 private const val POUR_COUNT = 50
 
-class Game(bundle: AssetBundle) {
+class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
     private val looks = Looks(bundle)
     private val contour = looks.shared("Contour")
@@ -41,6 +45,27 @@ class Game(bundle: AssetBundle) {
     private val rings = ArrayList<Ring>()
     private val spill = ArrayList<Entity>()
     private var level = 0
+    private val lastCups = ArrayDeque<Vector3>()
+    private var letGo = Vector3.ZERO
+    private var pulling = false
+    private var landed = false
+
+    /** The hero touched the room at [at]. Only what is under it counts as landing, not the wall it is leaving. */
+    fun touched(at: Vector3, impulse: Float) {
+        val h = hero ?: return
+        val hard = impulse / h.mass
+        if (hard > 0.12f && quietFor <= 0f) {
+            sound.tap(at, minOf(1f, 0.1f + hard * 0.3f))
+            quietFor = 0.09f
+        }
+        if (landed || gravity.turning && !gravity.pulling || Vector3.dot(at - h.at, gravity.down) < HERO * 0.6f) return
+        // Glass on a floor would roll for metres. Here it settles, so a plan holds.
+        landed = true
+        h.components[RigidBodyComponent::class.java]?.let { it.linearDamping = 3.5f * gravity.tempo }
+        if (auto) Log.i(TAG, "LAND ${h.at.s()} hit %.2f m/s".format(hard))
+    }
+
+    private fun falling(v: Vector3) = Vector3.dot(v, gravity.down)
     private var flips = 0
     private var used = 0
     private var wait = -1f
@@ -78,15 +103,7 @@ class Game(bundle: AssetBundle) {
         ways = puzzles.ways(eye)
         Log.i(TAG, "READY room ${room.size} pieces, ways ${ways.joinToString { it.s() }}")
         gravity.settle(eye)
-        gravity.duskGoal = 0.74f
-        // Straight ahead at arm's length, or wherever nearby has a clean floor under it.
-        val flat = Vector3(ahead.x, 0f, ahead.z).normalize()
-        val side = Vector3(-flat.z, 0f, flat.x)
-        val spot =
-            listOf(0f, 0.25f, -0.25f, 0.5f, -0.5f).firstNotNullOfOrNull { s ->
-                (eye + flat * 1.2f + side * s - Vector3(0f, 0.15f, 0f)).takeIf { puzzles.fall(it, gravity.down) != null }
-            } ?: (eye + flat * 1.0f)
-        drop(spot)
+        gravity.duskGoal = 0.94f
         later(2.2f) { next() }
         say = "This room has more than one floor"
     }
@@ -106,6 +123,7 @@ class Game(bundle: AssetBundle) {
 
     private fun put(at: Vector3, turn: Quat?, v: Vector3) {
         val old = hero
+        landed = false
         hero =
             marble(heroLook, at).also {
                 turn?.let { q -> it.put(turn = q) }
@@ -127,18 +145,28 @@ class Game(bundle: AssetBundle) {
     }
 
     private fun next() {
-        val at = hero?.at ?: return
         val (turns, hoops) = STEPS[minOf(level, STEPS.size - 1)]
-        val p = (turns downTo 1).firstNotNullOfOrNull { puzzles.make(at, gravity.down, eye, ahead, ways, it, hoops) }
-        if (p == null) {
-            Log.i(TAG, "NO PUZZLE from ${at.s()} down ${gravity.down.s()}")
-            drop(eye + ahead * 1.0f)
-            later(2.5f) { next() }
-            return
+        scope.launch {
+            val began = System.nanoTime()
+            var found: Pair<Vector3, Puzzle>? = null
+            for (t in turns downTo 1) {
+                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, lastCups)
+                if (found != null) break
+            }
+            val (let, p) = found ?: run {
+                Log.i(TAG, "NO PUZZLE down ${gravity.down.s()}")
+                say = "Turn to face more of the room"
+                later(2f) { next() }
+                return@launch
+            }
+            level++
+            lastCups.addFirst(p.cup.to)
+            while (lastCups.size > 3) lastCups.removeLast()
+            letGo = let
+            drop(let)
+            lay(p)
+            Log.i(TAG, "LEVEL $level best ${p.best} rings ${p.rings.size} let go ${let.s()} rests ${p.start.s()} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }} found in ${(System.nanoTime() - began) / 1000000} ms")
         }
-        level++
-        lay(p)
-        Log.i(TAG, "LEVEL $level best ${p.best} from ${p.start.s()} rings ${p.rings.size} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }}")
     }
 
     private fun lay(p: Puzzle) {
@@ -203,7 +231,7 @@ class Game(bundle: AssetBundle) {
         later(1.4f) {
             val d = p.startDown
             if (Vector3.dot(d, gravity.down) < 0.98f) gravity.turn(d, p.start, p.start)
-            drop(p.start - d * 0.05f)
+            drop(letGo)
             lay(p)
         }
     }
@@ -214,7 +242,7 @@ class Game(bundle: AssetBundle) {
         cup.warmth = 1.5f
         contour.setParameter("BeaconOn", 0f)
         sound.play("home", p.cup.to, 1f)
-        say = if (used <= p.best) "Home in $used. No shorter way." else "Home in $used. It can be done in ${p.best}."
+        say = if (used <= p.best) "Home in $used" else "Home in $used. There is a way in ${p.best}."
         count = ""
         Log.i(TAG, "HOME level $level used $used best ${p.best}")
         if (level % POUR_EVERY == 0) {
@@ -255,8 +283,9 @@ class Game(bundle: AssetBundle) {
         sound.play("clink${(1..3).random()}", at, 0.12f + 0.2f * Math.random().toFloat())
     }
 
-    fun tick(dt: Float) {
-        if (dt <= 0f) return
+    fun tick(real: Float) {
+        if (real <= 0f) return
+        val dt = real * gravity.tempo
         gravity.tick(dt)
         cup.tick(dt)
         rings.forEach { it.tick(dt) }
@@ -271,18 +300,12 @@ class Game(bundle: AssetBundle) {
         contour.setParameter("Lamp", p)
         val v = (p - last) / dt
         val smooth = speed * 0.5f + v * 0.5f
-        val jolt = (smooth - speed).length()
-        if (jolt > 0.22f && quietFor <= 0f && Vector3.dot(smooth, gravity.down) < Vector3.dot(speed, gravity.down)) {
-            sound.tap(p, minOf(1f, jolt * 0.7f))
-            quietFor = 0.12f
-        }
         speed = smooth
         val fast = speed.length()
-        val falling = abs(Vector3.dot(speed, gravity.down))
-        sound.roll(p, if (fast > 0.04f && falling < 0.05f) minOf(0.5f, fast * 0.8f) else 0f)
+        sound.roll(p, if (fast > 0.04f && abs(falling(speed)) < 0.05f) minOf(0.5f, fast * 0.8f) else 0f)
         trail.tick(if (fast > 0.35f) p else null)
 
-        for (r in rings) if (!r.taken && near(last, p, r.at) < RING) {
+        if (used > 0) for (r in rings) if (!r.taken && near(last, p, r.at) < RING) {
             r.take()
             val got = rings.count { it.taken }
             sound.play("ring${minOf(3, got)}", r.at, 0.9f)
@@ -295,8 +318,23 @@ class Game(bundle: AssetBundle) {
         val z = puzzle ?: return
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
+        // A near miss is a hit: once the rings are done the cup draws the marble in.
+        val miss = z.cup.to - p
+        val flat = miss - gravity.down * Vector3.dot(miss, gravity.down)
+        val drawn = rings.all { it.taken } && miss.length() < CATCH && fast < 1.2f && Vector3.dot(gravity.down, z.cup.down) > 0.95f
+        val pull = if (drawn && flat.length() > 0.02f) flat.normalize() * (h.mass * 3f * gravity.tempo * gravity.tempo) else Vector3.ZERO
+        if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
+        pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
         val lost = (p - eye).length() > 14f
+        if (used == 0 && still > 0.5f && (p - z.start).length() > 0.12f) {
+            // It did not settle where the plan says. Quietly pick another puzzle.
+            Log.i(TAG, "SKIP level $level rested ${p.s()} planned ${z.start.s()}")
+            puzzle = null
+            level--
+            next()
+            return
+        }
         if (rings.all { it.taken } && (p - z.cup.to).length() < 0.10f && fast < 0.5f && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
         else if (lost || (still > 0.7f && flips == 0)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
@@ -315,4 +353,6 @@ class Game(bundle: AssetBundle) {
     }
 }
 
+/** How near the cup counts as nearly there. */
+private const val CATCH = 0.45f
 const val POUR_R = 0.026f

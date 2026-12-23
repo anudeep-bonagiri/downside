@@ -140,7 +140,7 @@ def contour():
     swept = 1.0 - smooth(d, front - 0.25, front)     # 1 where the new down has arrived
     L, H = mix(lo, ln, swept), mix(ho, hn, swept)
     # Low ground is ember, high ground is bone, so "lower" reads without a legend.
-    col = mixc((1.0, 0.42, 0.10), (0.96, 0.90, 0.78), clamp(H / 2.4))
+    col = mixc((1.0, 0.34, 0.06), (0.93, 0.88, 0.80), smooth(H, 0.1, 3.2))
     q = (d - front) / 0.028
     crest = expf(q * q * -1.0)                       # the bright edge of the sweep
     behind = front - d
@@ -159,11 +159,12 @@ def contour():
         r = mag(to) + 0.001
         facing = clamp(dot(n, to / r) * 0.65 + 0.35)
         return facing * on / (1.0 + (r / reach) * (r / reach) * 2.0)
-    light = clamp(pool(lamp, 0.55, lon) + pool(beacon, 0.60, bon))
+    light = clamp(pool(lamp, 0.60, lon) + pool(beacon, 0.75, bon))
     dark = dusk * (1.0 - light * 0.9)
     warm = light * 0.20 * ink
     under = 1.0 - (1.0 - dark) * (1.0 - warm)
-    base = mixc((0.012, 0.020, 0.024), (1.0, 0.50, 0.16), warm / (under + 0.001))
+    night = mixc((0.030, 0.014, 0.008), (0.006, 0.012, 0.022), smooth(H, 0.0, 1.6))   # low ground keeps some warmth
+    base = mixc(night, (1.0, 0.50, 0.16), warm / (under + 0.001))
     rgb = mixc(base, col, a_line)
     return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=rgb, opacity=clamp(maxf(a_line, under))))
 

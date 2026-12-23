@@ -23,10 +23,17 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
 
     var duskGoal = 0f
 
+    /** 1 for people. Tests run faster: pull grows with the square, so the paths keep their shape. */
+    var tempo = 1f
+
     /** Called at the instant the new pull starts. */
     var onLetGo: () -> Unit = {}
     val turning
         get() = next != null
+
+    /** False only during the held breath. */
+    val pulling
+        get() = next == null || clock >= BREATH
 
     init {
         world.components.set(PhysicsWorldComponent().apply { gravity = down * PULL })
@@ -72,7 +79,7 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         clock += dt
         if (before < BREATH && clock >= BREATH) {
             down = to
-            world.components[PhysicsWorldComponent::class.java]!!.gravity = to * PULL
+            world.components[PhysicsWorldComponent::class.java]!!.gravity = to * (PULL * tempo * tempo)
             onLetGo()
         }
         val t = clock / SWEEP_TIME

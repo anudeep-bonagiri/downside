@@ -8,12 +8,14 @@ import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -45,12 +47,13 @@ fun Stage() {
     val hmd = remember { HMDTrackingProvider() }
     var game by remember { mutableStateOf<Game?>(null) }
     val hud = remember { Entity().apply { setName("Hud") } }
+    val scope = rememberCoroutineScope()
     var content by remember { mutableStateOf<SpatialViewContent?>(null) }
 
     LaunchedEffect(Unit) {
         hmd.start()
         val bundle = withContext(Dispatchers.IO) { AssetBundle.load("asset://editor-asset.bundle") }
-        val g = Game(bundle)
+        val g = Game(bundle, scope)
         g.sound.load()
         g.room.start()
         game = g
@@ -100,7 +103,7 @@ fun Stage() {
                     val x = i.getFloatExtra("x", 0.5f)
                     val y = i.getFloatExtra("y", 0.5f)
                     val dir = pose.rotation.rotateVector(Vector3((x - .5f) * 1.6f, (.5f - y) * 1.6f, -1f))
-                    if (i.hasExtra("auto")) game?.auto = i.getBooleanExtra("auto", false) else game?.pinch(pose.position + dir)
+                    if (i.hasExtra("auto")) game?.let { it.auto = i.getBooleanExtra("auto", false); it.gravity.tempo = i.getFloatExtra("tempo", 1f) } else game?.pinch(pose.position + dir)
                 }
             }
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
@@ -131,7 +134,9 @@ fun Stage() {
             c.addEntity(hud)
             attachments.entity("words")?.let(hud::addChild)
             c.subscribe(eventType = CollisionEvents.Enter::class.java) { hit ->
-                if (hit.entityA?.getName() == "Marble" && hit.entityB?.getName() == "Marble") game?.clink(hit.position)
+                val names = listOf(hit.entityA?.getName(), hit.entityB?.getName())
+                if (names.all { it == "Spill" }) game?.clink(hit.position)
+else if ("Marble" in names) game?.touched(hit.position, hit.impulse.length())
             }
         },
         attachments = { AttachmentPanel(id = "words") { game?.let { Words(it.say, it.count) } } }
@@ -140,7 +145,7 @@ fun Stage() {
 
 @Composable
 private fun Words(say: String, count: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.size(900.dp, 150.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(say, color = Color(0xFFF5E6C7), fontSize = 44.sp)
         if (count.isNotEmpty()) Text(count, color = Color(0xFFFF9A4A), fontSize = 34.sp)
     }

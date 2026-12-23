@@ -16,18 +16,19 @@ import com.pico.spatial.core.ecs.simulation.MassProperties
 import com.pico.spatial.core.ecs.simulation.RigidBodyMode
 import com.pico.spatial.core.math.Vector3
 
-const val HERO = 0.045f
+const val HERO = 0.055f
 
 /** A body that is already simulating cannot be moved, so every drop makes a new marble. */
 fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean = false): Entity =
     ModelEntity(MeshResource.createSphere(r), look).apply {
-        setName("Marble")
-        val mass = 2500f * 4.19f * r * r * r
+        setName(if (touchesOthers) "Spill" else "Marble")
+        val mass = massOf(r)
         val i = 0.4f * mass * r * r
         components.set(
             RigidBodyComponent(MassProperties(mass, Vector3(i, i, i)), RigidBodyMode.DYNAMIC).apply {
                 collisionDetectionMode = CollisionDetectionMode.CONTINUOUS
-                angularDamping = 0.4f
+                angularDamping = 2.5f
+                linearDamping = 0.05f
             }
         )
         val hits = if (touchesOthers) ROOM_GROUP or MARBLE_GROUP else ROOM_GROUP
@@ -43,3 +44,9 @@ fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean 
 
 val Entity.at: Vector3
     get() = components[TransformComponent::class.java]!!.position
+
+/** Glass weighs about 2500 kg per cubic metre. */
+fun massOf(r: Float) = 2500f * 4.19f * r * r * r
+
+val Entity.mass: Float
+    get() = massOf(HERO)
