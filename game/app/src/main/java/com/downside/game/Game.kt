@@ -55,6 +55,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private var cupAt = Vector3.ZERO
     private var free = false
     private var landed = false
+    private var slow = 0f
 
     /** The hero touched the room at [at]. Only what is under it counts as landing, not the wall it is leaving. */
     fun touched(at: Vector3, impulse: Float) {
@@ -178,8 +179,11 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             val began = System.nanoTime()
             var found: Pair<Vector3, Puzzle>? = null
             // Near first. A hall or a courtyard has nothing near, so then look further.
-            search@ for (far in listOf(6f, 13f)) for (t in turns downTo 1) {
-                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far)
+            // And in view first: a cup behind the player is a puzzle nobody asked for.
+            // The right length with cup and marble in view, then only the cup in view, then shorter, then anything.
+            val wishes = listOf(turns to 2, turns to 1) + (turns - 1 downTo 1).flatMap { listOf(it to 2, it to 1) } + (turns downTo 1).map { it to 0 }
+            search@ for (far in listOf(6f, 13f)) for ((t, view) in wishes) {
+                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view)
                 if (found != null) break@search
             }
             val (let, p) = found ?: run {
@@ -250,7 +254,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 away != null && used == 0 -> "The cup is $away"
                 level == 1 && used == 0 -> "Pinch the wall behind the glowing cup"
                 level == 1 -> "That wall is the floor now"
-                level == 2 && used == 0 -> "Drop it through the ring, then into the cup"
+                rings.size == 1 && level <= 3 && used == 0 -> "Drop it through the ring, then into the cup"
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
             }
@@ -317,9 +321,19 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         count = ""
         Log.i(TAG, "HOME level $level used $used best ${p.best}")
         if (level % POUR_EVERY == 0) {
-            pouring = 0.01f
-            free = true
-            later(FREE_TIME) { next() }
+            later(1.8f) {
+                // Back to the real floor first, so the shower falls in front of the player and not behind.
+                val floor = ways.firstOrNull { it.y < -0.95f } ?: gravity.down
+                if (Vector3.dot(floor, gravity.down) < 0.98f) {
+                    val under = room.cast(eye, floor)?.position ?: (eye + floor)
+                    sound.play("flip", under, 0.8f)
+                    gravity.turn(floor, under, eye)
+                }
+                cup.root.enabled = false
+                pouring = 0.01f
+                free = true
+                later(FREE_TIME) { next() }
+            }
         } else later(2.8f) { next() }
     }
 
@@ -332,7 +346,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
     /** The reward: the whole tin, poured in from the far side of the room. */
     private fun pour(dt: Float) {
-        if (pouring <= 0f) return
+        if (pouring <= 0f || gravity.turning && !gravity.pulling) return
         pouring += dt
         val due = minOf(POUR_COUNT, (pouring * 22f).toInt())
         val up = gravity.down * -1f
@@ -394,7 +408,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         last = p
 
         if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
-            ways.filter { Vector3.dot(it, gravity.down) < 0.9f }.randomOrNull()?.let { turn(it, eye + it * 2f) }
+            ways.filter { Vector3.dot(it, gravity.down) < 0.9f && Vector3.dot(it, ahead) > -0.5f }.randomOrNull()?.let { turn(it, eye + it * 2f) }
         hint.tick(dt, if (level == 1 && used == 0 && puzzle != null) p else null, cupAt)
         val z = puzzle ?: return
         if (wait >= 0f) return
@@ -408,6 +422,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val t = gravity.tempo
         val pull = if (drawn) (flat * 14f - side * 7.5f) * (h.mass * t * t) else Vector3.ZERO
         if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
+        // No wall is perfectly square, and a perfect ball would creep along it for ever. Real glass stops.
+        slow = if (landed && !drawn && speed.length() < 0.08f * t) slow + dt * t else 0f
+        if (landed) h.components[RigidBodyComponent::class.java]?.let { b ->
+            val want = (if (slow > 0.12f) 60f else 3.5f) * t
+            if (b.linearDamping != want) b.linearDamping = want
+        }
         pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
         val lost = (p - eye).length() > 14f

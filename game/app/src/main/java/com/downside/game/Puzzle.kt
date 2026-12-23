@@ -9,7 +9,7 @@ import kotlinx.coroutines.yield
 class Leg(val from: Vector3, val to: Vector3, val down: Vector3)
 
 /** How far around a landing must be flat. */
-private const val PATCH = 0.16f
+private const val PATCH = 0.115f
 
 class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) {
     val start = legs.first().from
@@ -113,12 +113,15 @@ class Puzzles(private val room: Room) {
         return out.shuffled(seed).take(24)
     }
 
+    /** Within about 40 degrees of where the player is facing. */
+    private fun framed(eye: Vector3, ahead: Vector3, p: Vector3) = Vector3.dot((p - eye).normalize(), ahead) > 0.77f
+
     /** 1 inside the middle of the view, falling to 0 at its edge. */
     private fun shown(eye: Vector3, ahead: Vector3, p: Vector3): Float =
         ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
 
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
-    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float): Pair<Vector3, Puzzle>? {
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -1f
         for (let in starts(eye, ahead, down)) {
@@ -126,6 +129,7 @@ class Puzzles(private val room: Room) {
             val from = fall(let, down) ?: continue
             for (s in reach(from, down, eye, ways, turns, far)) {
                 if (!seen(eye, s.at)) continue
+                if (inView >= 1 && !framed(eye, ahead, s.at) || inView >= 2 && !framed(eye, ahead, from)) continue
                 val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
