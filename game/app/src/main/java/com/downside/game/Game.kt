@@ -252,8 +252,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         say =
             when {
                 away != null && used == 0 -> "The cup is $away"
-                level == 1 && used == 0 -> "Pinch the wall behind the glowing cup"
-                level == 1 -> "That wall is the floor now"
+                level == 1 && used == 0 -> "Pinch the ${face()} behind the glowing cup"
+                level == 1 -> "The ${face()} is the floor now"
                 rings.size == 1 && level <= 3 && used == 0 -> "Drop it through the ring, then into the cup"
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
@@ -443,6 +443,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         else if (lost || flips == 0 && !gravity.turning && (still > 0.7f || sinceTurn > 9f)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }
+
+    /** What the player would call the surface the cup is on. */
+    private fun face() = (puzzle?.cup?.down?.y ?: 0f).let { if (it > 0.7f) "ceiling" else if (it < -0.7f) "floor" else "wall" }
 
     /** Air between the marble and what is under it. */
     private fun gap(p: Vector3) = (room.cast(p, gravity.down)?.distance ?: 9f) - HERO

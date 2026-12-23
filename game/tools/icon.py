@@ -31,4 +31,3 @@ hl=np.exp(-(((px+.38)/.2)**2+((py-.48)/.13)**2)); c=c*(1-hl[...,None])+255*hl[..
 al=(1-smooth(.985,1.0,rr))*255
 Image.fromarray(np.dstack([np.clip(c,0,255),al]).astype('uint8'),'RGBA').resize((S,S),Image.LANCZOS).save(out+'/icon_front.png')
 b=Image.open(out+'/icon_back.png').convert('RGBA'); b.alpha_composite(Image.open(out+'/icon_front.png')); b.convert('RGB').save(out+'/icon_flat.png')
-b.resize((400,400)).convert('RGB').save('/private/tmp/claude-501/s/789041839206/scratchpad/icon.png')
