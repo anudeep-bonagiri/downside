@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.core.container.SpatialViewContent
+import com.pico.spatial.core.ecs.DrawOrderGroupComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ViewCoordinateSpace
 import com.pico.spatial.core.ecs.resource.AssetBundle
@@ -132,7 +133,10 @@ fun Stage() {
         initial = { c, attachments ->
             content = c
             c.addEntity(hud)
-            attachments.entity("words")?.let(hud::addChild)
+            attachments.entity("words")?.let {
+                it.components.set(DrawOrderGroupComponent(ORDER, 9))
+                hud.addChild(it)
+            }
             c.subscribe(eventType = CollisionEvents.Enter::class.java) { hit ->
                 val names = listOf(hit.entityA?.getName(), hit.entityB?.getName())
                 if (names.all { it == "Spill" }) game?.clink(hit.position)

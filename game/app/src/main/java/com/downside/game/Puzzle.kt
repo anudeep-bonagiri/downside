@@ -72,7 +72,7 @@ class Puzzles(private val room: Room) {
     private class Spot(val at: Vector3, val down: Vector3, val path: List<Leg>)
 
     /** Every place the marble can reach in exactly [turns] falls, and in no fewer square ones. */
-    private fun reach(from: Vector3, down: Vector3, eye: Vector3, ways: List<Vector3>, turns: Int): List<Spot> {
+    private fun reach(from: Vector3, down: Vector3, eye: Vector3, ways: List<Vector3>, turns: Int, far: Float): List<Spot> {
         val reached = arrayListOf(from)
         var edge = listOf(Spot(from, down, emptyList()))
         repeat(turns) {
@@ -80,7 +80,7 @@ class Puzzles(private val room: Room) {
             for (s in edge) for (d in ways) {
                 if (Vector3.dot(d, s.down) > 0.95f) continue
                 val to = fall(s.at - s.down * 0.004f, d) ?: continue
-                if ((to - s.at).length() < 0.7f || (to - eye).length() > 6f || (to - eye).length() < 0.6f) continue
+                if ((to - s.at).length() < 0.7f || (to - eye).length() > far || (to - eye).length() < 0.6f) continue
                 if (reached.any { (it - to).length() < 0.25f }) continue
                 reached.add(to)
                 next.add(Spot(to, d, s.path + Leg(s.at, to, d)))
@@ -88,6 +88,17 @@ class Puzzles(private val room: Room) {
             edge = next
         }
         return edge
+    }
+
+    /** For the log when a room gives nothing: what the falls look like from here. */
+    fun why(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>): String {
+        val s = starts(eye, ahead, down)
+        val far = ways.joinToString { "%.1f".format(room.cast(eye, it)?.distance ?: -1f) }
+        val from = s.firstOrNull()?.let { fall(it, down) } ?: return "0 starts, walls at $far, floor below start ${room.cast(eye + ahead * 2f, down)?.let { it.distance to it.normal.s() }}"
+        return "${s.size} starts, walls at $far, first ${from.s()} falls " + ways.joinToString { w ->
+            val ray = room.cast(from, w)
+            "${w.s()} ray ${ray?.distance} normal ${ray?.normal?.s()} ball ${room.sweep(from - down * 0.004f, w)} lands ${fall(from - down * 0.004f, w)?.s()}"
+        }
     }
 
     /** Places in front of the player where a marble can be let go and lands cleanly. */
@@ -107,13 +118,13 @@ class Puzzles(private val room: Room) {
         ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
 
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
-    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Vector3>): Pair<Vector3, Puzzle>? {
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Vector3>, far: Float): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -1f
         for (let in starts(eye, ahead, down)) {
             yield()
             val from = fall(let, down) ?: continue
-            for (s in reach(from, down, eye, ways, turns)) {
+            for (s in reach(from, down, eye, ways, turns, far)) {
                 if (!seen(eye, s.at)) continue
                 val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f

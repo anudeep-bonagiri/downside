@@ -49,6 +49,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val lastCups = ArrayDeque<Vector3>()
     private var letGo = Vector3.ZERO
     private var pulling = false
+    private var sinceTurn = 0f
     private var cupAt = Vector3.ZERO
     private var free = false
     private var landed = false
@@ -172,12 +173,13 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         scope.launch {
             val began = System.nanoTime()
             var found: Pair<Vector3, Puzzle>? = null
-            for (t in turns downTo 1) {
-                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, lastCups)
-                if (found != null) break
+            // Near first. A hall or a courtyard has nothing near, so then look further.
+            search@ for (far in listOf(6f, 13f)) for (t in turns downTo 1) {
+                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, lastCups, far)
+                if (found != null) break@search
             }
             val (let, p) = found ?: run {
-                Log.i(TAG, "NO PUZZLE down ${gravity.down.s()}")
+                Log.i(TAG, "NO PUZZLE down ${gravity.down.s()} ${puzzles.why(eye, ahead, gravity.down, ways)}")
                 say = "Turn to face more of the room"
                 later(2f) { next() }
                 return@launch
@@ -261,6 +263,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (puzzle == null || wait >= 0f) return
         if (flips == 0) return sound.tap(touch, 0.3f)
         flips--
+        sinceTurn = 0f
         used++
         still = 0f
         sound.play("flip", touch, 0.9f)
@@ -273,7 +276,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val p = puzzle ?: return
         say = "Out of turns. From the top."
         count = ""
-        Log.i(TAG, "AGAIN level $level")
+        Log.i(TAG, "AGAIN level $level marble ${hero?.at?.s()} cup ${cupAt.s()} rings ${rings.map { it.taken }}")
         later(1.4f) {
             val d = p.startDown
             if (Vector3.dot(d, gravity.down) < 0.98f) gravity.turn(d, p.start, p.start)
@@ -335,6 +338,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (real <= 0f) return
         val dt = real * gravity.tempo
         gravity.tick(dt)
+        sinceTurn += dt
         cup.tick(dt)
         rings.forEach { it.tick(dt) }
         quietFor -= dt
@@ -371,8 +375,11 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         // A near miss is a hit: once the rings are done the cup draws the marble in.
         val miss = cupAt - p
         val flat = miss - gravity.down * Vector3.dot(miss, gravity.down)
-        val drawn = rings.all { it.taken } && miss.length() < CATCH && fast < 1.2f && Vector3.dot(gravity.down, z.cup.down) > 0.95f
-        val pull = if (drawn && flat.length() > 0.01f) flat.normalize() * (h.mass * 3f * gravity.tempo * gravity.tempo) else Vector3.ZERO
+        val drawn = rings.all { it.taken } && miss.length() < CATCH && Vector3.dot(gravity.down, z.cup.down) > 0.95f
+        val side = speed - gravity.down * falling(speed)
+        // A damped spring: it eases the marble in and cannot fling it past.
+        val t = gravity.tempo
+        val pull = if (drawn) (flat * (14f * t * t) - side * (7f * t)) * h.mass else Vector3.ZERO
         if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
         pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
@@ -385,8 +392,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             next()
             return
         }
-        if (rings.all { it.taken } && (p - cupAt).length() < 0.05f && fast < 0.5f && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
-        else if (lost || (still > 0.7f && flips == 0)) again()
+        if (rings.all { it.taken } && ((p - cupAt).length() < 0.05f && fast < 0.5f || still > 0.5f && (p - cupAt).length() < 0.25f) && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
+        else if (lost || flips == 0 && !gravity.turning && (still > 0.7f || sinceTurn > 9f)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }
 

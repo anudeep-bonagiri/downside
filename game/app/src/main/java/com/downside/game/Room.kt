@@ -6,6 +6,8 @@
 package com.downside.game
 
 import com.pico.spatial.core.ecs.CollisionComponent
+import com.pico.spatial.core.ecs.DrawOrderGroup
+import com.pico.spatial.core.ecs.DrawOrderGroupComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.InteractableComponent
 import com.pico.spatial.core.ecs.ModelEntity
@@ -37,6 +39,9 @@ const val MARBLE_GROUP = 2u
 const val ROOM_GROUP = 4u
 
 /** The real room: one entity per scanned piece, all drawn with the same look and all solid. */
+/** The room is drawn first, then the words over it, however near a surface is. */
+val ORDER: DrawOrderGroup by lazy { DrawOrderGroup.create() }
+
 class Room(private val look: Material, private val depth: Material) {
     val root = Entity().apply { setName("Room") }
     private val pieces = HashMap<UUID, Entity>()
@@ -98,7 +103,8 @@ class Room(private val look: Material, private val depth: Material) {
                             quaternion = root.convertRotationFrom(at.rotation.toQuat(), null)
                         }
                     }
-                piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth") })
+                piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth"); components.set(DrawOrderGroupComponent(ORDER, 0)) })
+                piece.components.set(DrawOrderGroupComponent(ORDER, 1))
                 pieces.put(id, piece)?.destroy()
                 root.addChild(piece)
             }
