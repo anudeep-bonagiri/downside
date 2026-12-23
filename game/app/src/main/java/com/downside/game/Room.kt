@@ -36,7 +36,7 @@ const val MARBLE_GROUP = 2u
 const val ROOM_GROUP = 4u
 
 /** The real room: one entity per scanned piece, all drawn with the same look and all solid. */
-class Room(private val look: Material) {
+class Room(private val look: Material, private val depth: Material) {
     val root = Entity().apply { setName("Room") }
     private val pieces = HashMap<UUID, Entity>()
     private val loading = HashMap<UUID, Job>()
@@ -97,6 +97,7 @@ class Room(private val look: Material) {
                             quaternion = root.convertRotationFrom(at.rotation.toQuat(), null)
                         }
                     }
+                piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth") })
                 pieces.put(id, piece)?.destroy()
                 root.addChild(piece)
             }

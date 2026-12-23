@@ -1,5 +1,10 @@
 package com.downside.game
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,7 +38,7 @@ fun Vector3.s() = "(%.2f,%.2f,%.2f)".format(x, y, z)
 class Game(bundle: AssetBundle) {
     val world = Entity().apply { setName("World") }
     val contour = ShaderGraphMaterial.loadFromAssetBundle(bundle, "Looks/Root/Contour")
-    val room = Room(contour)
+    val room = Room(contour, ShaderGraphMaterial.loadFromAssetBundle(bundle, "Looks/Root/Depth"))
     val gravity = Gravity(world, room, contour)
     var hero: Entity? = null
 
@@ -74,7 +79,7 @@ fun Stage() {
         val eye = head?.position ?: Vector3(0f, 1.6f, 0f)
         val fwd = head?.rotation?.rotateVector(Vector3(0f, 0f, -1f)) ?: Vector3(0f, 0f, -1f)
         g.gravity.settle(eye)
-        g.gravity.duskGoal = 0.62f
+        g.gravity.duskGoal = 0.82f
         val amber =
             PhysicallyBasedMaterial.create().apply { setBaseColor(Color4(1f, 0.42f, 0.03f, 1f)) }
         g.hero = marble(amber, eye + fwd * 1.1f).also { g.world.addChild(it) }
@@ -96,8 +101,22 @@ fun Stage() {
         content?.addEntity(g.world)
     }
 
+    // Test hook, debug builds only: pinch an exact point of the view from the command line.
     DisposableEffect(Unit) {
+        val hook =
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    val pose = hmd.latestData?.hmdPose ?: return
+                    val x = i.getFloatExtra("x", 0.5f)
+                    val y = i.getFloatExtra("y", 0.5f)
+                    val dir = pose.rotation.rotateVector(Vector3((x - .5f) * 1.6f, (.5f - y) * 1.6f, -1f))
+                    game?.pinch(pose.position + dir, pose.position)
+                }
+            }
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+            context.registerReceiver(hook, IntentFilter("com.downside.PINCH"), Context.RECEIVER_EXPORTED)
         onDispose {
+            runCatching { context.unregisterReceiver(hook) }
             game?.room?.stop()
             hmd.stop()
         }

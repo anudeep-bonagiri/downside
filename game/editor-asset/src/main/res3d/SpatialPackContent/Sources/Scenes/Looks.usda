@@ -13,7 +13,7 @@ def Xform "Root"
             string blendingMode = "TRANSPARENT"
             string cullingMode = "BACK"
             bool depthTest = 1
-            bool depthWrite = 1
+            bool depthWrite = 0
             string materialType = "SHADER_GRAPH"
             float opacityThreshold = 0
             string shaderGraphGuid = "68705f73-72cf-55de-b9dd-f1133b006f15"
@@ -1071,6 +1071,28 @@ def Xform "Root"
             uniform token info:id = "ND__unlit_surfaceshader"
             color3f inputs:color.connect = </Root/Contour/n127_mix.outputs:out>
             float inputs:opacity.connect = </Root/Contour/n129_clamp.outputs:out>
+            token outputs:out
+        }
+    }
+
+    def Material "Depth" (
+        customData = {
+            bool applyToneMapping = 1
+            string blendingMode = "OPAQUE"
+            string cullingMode = "BACK"
+            bool depthTest = 1
+            bool depthWrite = 1
+            string materialType = "SHADER_GRAPH"
+            float opacityThreshold = 0
+            string shaderGraphGuid = "0ca23929-84e1-5a51-8e11-037aef9eda62"
+        }
+    )
+    {
+        token outputs:mtlx:surface.connect = </Root/Depth/n0_occlusion.outputs:out>
+
+        def Shader "n0_occlusion"
+        {
+            uniform token info:id = "ND__occlusion_surfaceshader"
             token outputs:out
         }
     }

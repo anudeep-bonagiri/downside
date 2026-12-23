@@ -113,7 +113,7 @@ def normal(m, space='world'): return m.node('ND_normal_vector3', 'vector3', spac
 
 def contour():
     """The room as a night map: dusk over everything, height lines above whatever is down."""
-    m = Mat('Contour', blend='TRANSPARENT')
+    m = Mat('Contour', blend='TRANSPARENT', depth_write=False)
     old, new = m.param('OldDown', 'vector3', (0, -1, 0)), m.param('NewDown', 'vector3', (0, -1, 0))
     old0, new0 = m.param('OldGround', 'float', 0.0), m.param('NewGround', 'float', 0.0)
     org, front = m.param('Origin', 'vector3', (0, 0, 0)), m.param('Front', 'float', 50.0)
@@ -150,7 +150,13 @@ def contour():
     return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=rgb, opacity=clamp(maxf(a_line, dusk))))
 
 
-MATS = [contour]
+def depth():
+    """Draws nothing, but fills the depth buffer so only the nearest surface of the room gets tinted."""
+    m = Mat('Depth')
+    return m.text(m.node('ND__occlusion_surfaceshader', 'surface'))
+
+
+MATS = [contour, depth]
 HEAD = '#usda 1.0\n(\n    defaultPrim = "Root"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\ndef Xform "Root"\n{\n'
 if __name__ == '__main__':
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
