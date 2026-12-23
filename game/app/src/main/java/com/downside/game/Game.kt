@@ -49,6 +49,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val lastCups = ArrayDeque<Vector3>()
     private var letGo = Vector3.ZERO
     private var pulling = false
+    private var cupAt = Vector3.ZERO
     private var free = false
     private var landed = false
 
@@ -198,13 +199,27 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         rings.forEach { it.remove() }
         rings.clear()
         for (r in p.rings) rings.add(Ring(looks, (r.from + r.to) * 0.5f, r.down, world))
-        cup.root.put(p.cup.to + p.cup.down * HERO, upTo(p.cup.down * -1f), HERO / 0.03f)
+        if (auto || rings.isNotEmpty()) Log.i(TAG, "RINGS ${rings.joinToString { it.at.s() + " drawn at " + it.root.at.s() }}")
+        cupAt = clear(p.cup)
+        cup.root.put(cupAt + p.cup.down * HERO, upTo(p.cup.down * -1f), HERO / 0.03f)
         cup.root.enabled = true
         cup.warmth = if (rings.isEmpty()) 0.55f else 0.15f
-        contour.setParameter("Beacon", p.cup.to + p.cup.down * HERO)
+        contour.setParameter("Beacon", cupAt - p.cup.down * 0.05f)
         contour.setParameter("BeaconOn", 1f)
         still = 0f
         tell()
+    }
+
+    /** The cup is wider than the marble, so stand it clear of any wall the marble is touching. */
+    private fun clear(leg: Leg): Vector3 {
+        var at = leg.to
+        val side = (if (abs(leg.down.y) < 0.9f) Vector3(0f, 1f, 0f) else Vector3(1f, 0f, 0f)).let { Vector3.cross(it, leg.down).normalize() }
+        val other = Vector3.cross(leg.down, side)
+        for (o in listOf(side, side * -1f, other, other * -1f)) {
+            val gap = room.cast(at, o)?.distance ?: continue
+            if (gap < CUP_R) at -= o * (CUP_R - gap)
+        }
+        return at
     }
 
     private fun tell() {
@@ -354,10 +369,10 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
         // A near miss is a hit: once the rings are done the cup draws the marble in.
-        val miss = z.cup.to - p
+        val miss = cupAt - p
         val flat = miss - gravity.down * Vector3.dot(miss, gravity.down)
         val drawn = rings.all { it.taken } && miss.length() < CATCH && fast < 1.2f && Vector3.dot(gravity.down, z.cup.down) > 0.95f
-        val pull = if (drawn && flat.length() > 0.02f) flat.normalize() * (h.mass * 3f * gravity.tempo * gravity.tempo) else Vector3.ZERO
+        val pull = if (drawn && flat.length() > 0.01f) flat.normalize() * (h.mass * 3f * gravity.tempo * gravity.tempo) else Vector3.ZERO
         if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
         pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
@@ -370,7 +385,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             next()
             return
         }
-        if (rings.all { it.taken } && (p - z.cup.to).length() < 0.10f && fast < 0.5f && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
+        if (rings.all { it.taken } && (p - cupAt).length() < 0.05f && fast < 0.5f && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
         else if (lost || (still > 0.7f && flips == 0)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }

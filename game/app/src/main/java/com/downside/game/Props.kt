@@ -97,6 +97,9 @@ class Looks(private val bundle: AssetBundle) {
         }
 }
 
+/** Widest part of the cup in the room, with a little air around it. */
+const val CUP_R = 0.071f * HERO / 0.03f + 0.012f
+
 /** A small turned brass cup with a light in it. */
 class Cup(looks: Looks) {
     private val light = looks.halo(Color3(1f, 0.56f, 0.18f), 0.4f)
@@ -126,15 +129,19 @@ class Cup(looks: Looks) {
     }
 }
 
-const val RING = 0.17f
+const val RING = 0.20f
+
+/** A round bar bent into a circle. */
+private fun hoopMesh(bar: Float = 0.007f): MeshResource =
+    lathe((0..14).map { val a = 2.0 * PI * it / 14; (RING + bar * cos(a).toFloat()) to (bar * sin(a).toFloat()) })
 
 /** A thin hoop the marble has to fall through. */
 class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: Entity) {
     private val line = UnlitMaterial.create().apply { setBaseColor(Color4(1f, 0.88f, 0.66f, 1f)) }
-    private val light = looks.halo(Color3(1f, 0.70f, 0.36f), 0.22f)
-    private val hoop = ModelEntity(MeshResource.createTorus(RING, RING * 0.955f), line)
+    private val light = looks.halo(Color3(1f, 0.70f, 0.36f), 0.5f)
+    private val hoop = ModelEntity(hoopMesh(), line)
     private val glow = ModelEntity(MeshResource.createSphere(RING * 1.4f), light)
-    val root = Entity().apply { setName("Ring"); addChild(hoop); addChild(glow); put(at, upTo(along), 0.01f) }
+    val root = Entity().apply { setName("Ring"); addChild(hoop); addChild(glow) }
     var taken = false
         private set
 
@@ -142,6 +149,7 @@ class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: En
     private var gone = 0f
 
     init {
+        root.put(at, upTo(along), 0.01f)
         parent.addChild(root)
     }
 
