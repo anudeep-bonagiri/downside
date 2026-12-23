@@ -106,11 +106,11 @@ class Puzzles(private val room: Room) {
         val f = Vector3(ahead.x, 0f, ahead.z).normalize()
         val side = Vector3(-f.z, 0f, f.x)
         val out = ArrayList<Vector3>()
-        for (far in listOf(1.3f, 1.9f, 2.6f, 3.3f)) for (x in listOf(-0.42f, -0.2f, 0f, 0.2f, 0.42f)) {
+        for (far in listOf(1.3f, 1.7f, 2.1f, 2.5f, 2.9f, 3.3f, 3.7f)) for (x in listOf(-0.55f, -0.4f, -0.25f, -0.1f, 0f, 0.1f, 0.25f, 0.4f, 0.55f)) {
             val p = eye + f * far + side * (x * far) - Vector3(0f, 0.1f, 0f)
             if (seen(eye, p) && fall(p, down) != null) out.add(p)
         }
-        return out.shuffled(seed)
+        return out.shuffled(seed).take(24)
     }
 
     /** 1 inside the middle of the view, falling to 0 at its edge. */
@@ -118,7 +118,7 @@ class Puzzles(private val room: Room) {
         ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
 
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
-    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Vector3>, far: Float): Pair<Vector3, Puzzle>? {
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -1f
         for (let in starts(eye, ahead, down)) {
@@ -130,7 +130,13 @@ class Puzzles(private val room: Room) {
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
                 score += hoops.size
-                for (a in avoid) if ((a - s.at).length() < 0.8f) score -= 1.6f
+                // Not the same puzzle again: a new cup matters most, then a new start, then a new first move.
+                for ((n, old) in avoid.withIndex()) {
+                    val fresh = 1f - n * 0.2f
+                    if ((old.to - s.at).length() < 0.8f) score -= 2.6f * fresh
+                    if ((old.from - from).length() < 0.6f) score -= 1.2f * fresh
+                    if (Vector3.dot(old.down, s.path.first().down) > 0.95f) score -= 0.8f * fresh
+                }
                 if (score > top) {
                     top = score
                     best = let to Puzzle(s.path, hoops, down)

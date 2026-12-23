@@ -30,3 +30,30 @@ aim 0.7,0.25: hit (1.41,3.44,-4.55) off by 0.6 deg, PASS, log came 0.1s after th
 aim 0.5,0.5: hit (-0.03,1.65,-4.51) off by 0.4 deg, PASS, log came 0.1s after the command, 1 tap(s)
 TAPS 6 of 6 landed where aimed
 ```
+
+## 2026-12-23 16:56 FAIL command: `python3 game/prove.py`
+Commit: cc0fb66
+Exit 1 in 117 s
+```
+FAIL livingroom_day: 3 puzzles solved with the planned answer, 0 failed, landings at most 0.7 cm off plan, 1 pours of 50, frame rate 52 to 60
+PASS bedroom_day: 6 puzzles solved with the planned answer, 0 failed, landings at most 4.6 cm off plan, 2 pours of 50, frame rate 52 to 59
+PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (-1.42,0.62,-4.55) marble (-1.39,0.63,
+```
+
+## 2026-12-23 16:59 FAIL command: `python3 game/prove.py`
+Commit: cc0fb66
+Exit 1 in 132 s
+```
+FAIL livingroom_day: 3 puzzles in a row solved in 60 s at triple speed with the planned answer, 4 failed, landings at most 59.6 cm off plan, 1 pours of 50, frame rate 54 to 60, 4 different of 4
+PASS bedroom_day: 5 puzzles in a row solved in 32 s at triple speed with the planned answer, 0 failed, landings at most 6.2 cm off plan, 1 pours of 50, frame rate 53 to 58, 5 different of 5
+PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (1.28,0.46,-4.54) marble (1.32,0.45,-3
+```
+
+## 2026-12-23 17:04 PASS command: `python3 game/prove.py`
+Commit: cc0fb66
+Exit 0 in 104 s
+```
+PASS livingroom_day: 5 puzzles in a row solved in 31 s at triple speed with the planned answer, 0 failed, landings at most 7.0 cm off plan, 1 pours of 50, frame rate 53 to 59, 5 different of 5
+PASS bedroom_day: 5 puzzles in a row solved in 31 s at triple speed with the planned answer, 0 failed, landings at most 6.2 cm off plan, 1 pours of 50, frame rate 53 to 59, 5 different of 5
+PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (-2.07,0.45,-4.54) marble (-2.04,0.45,
+```

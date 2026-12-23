@@ -46,7 +46,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val rings = ArrayList<Ring>()
     private val spill = ArrayList<Entity>()
     private var level = 0
-    private val lastCups = ArrayDeque<Vector3>()
+    /** The last few puzzles, each as start, cup and first move. */
+    private val recent = ArrayDeque<Leg>()
     private var letGo = Vector3.ZERO
     private var pulling = false
     private var sinceTurn = 0f
@@ -175,7 +176,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             var found: Pair<Vector3, Puzzle>? = null
             // Near first. A hall or a courtyard has nothing near, so then look further.
             search@ for (far in listOf(6f, 13f)) for (t in turns downTo 1) {
-                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, lastCups, far)
+                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far)
                 if (found != null) break@search
             }
             val (let, p) = found ?: run {
@@ -185,8 +186,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 return@launch
             }
             level++
-            lastCups.addFirst(p.cup.to)
-            while (lastCups.size > 3) lastCups.removeLast()
+            recent.addFirst(Leg(p.start, p.cup.to, p.legs.first().down))
+            while (recent.size > 4) recent.removeLast()
             letGo = let
             drop(let)
             lay(p)
@@ -305,6 +306,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val p = puzzle ?: return
         puzzle = null
         cup.warmth = 1.5f
+        hero?.components?.set(PhysicsForceComponent(Vector3.ZERO, Vector3.ZERO))
+        pulling = false
         contour.setParameter("BeaconOn", 0f)
         sound.play("home", p.cup.to, 1f)
         say = if (used <= p.best) "Home in $used" else "Home in $used. There is a way in ${p.best}."
@@ -395,7 +398,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val side = speed - gravity.down * falling(speed)
         // A damped spring: it eases the marble in and cannot fling it past.
         val t = gravity.tempo
-        val pull = if (drawn) (flat * (14f * t * t) - side * (7f * t)) * h.mass else Vector3.ZERO
+        val pull = if (drawn) (flat * 14f - side * 7.5f) * (h.mass * t * t) else Vector3.ZERO
         if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
         pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
