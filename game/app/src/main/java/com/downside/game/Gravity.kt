@@ -8,7 +8,7 @@ import com.pico.spatial.core.math.Vector3
 /** Slow enough for the eye to follow, about the pull on the Moon. */
 const val PULL = 1.62f
 private const val BREATH = 0.35f
-private const val SWEEP_TIME = 1.5f
+private const val SWEEP_TIME = 2.3f
 
 /** Which way is down, and the sweep of height lines that shows it changing. */
 class Gravity(private val world: Entity, private val room: Room, private val look: ShaderGraphMaterial) {
@@ -22,6 +22,9 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         private set
 
     var duskGoal = 0f
+
+    /** Called at the instant the new pull starts. */
+    var onLetGo: () -> Unit = {}
     val turning
         get() = next != null
 
@@ -70,6 +73,7 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
         if (before < BREATH && clock >= BREATH) {
             down = to
             world.components[PhysicsWorldComponent::class.java]!!.gravity = to * PULL
+            onLetGo()
         }
         val t = clock / SWEEP_TIME
         // A small bloom under the finger during the held breath, then the wave runs.

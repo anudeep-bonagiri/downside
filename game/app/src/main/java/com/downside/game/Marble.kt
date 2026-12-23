@@ -16,7 +16,7 @@ import com.pico.spatial.core.ecs.simulation.MassProperties
 import com.pico.spatial.core.ecs.simulation.RigidBodyMode
 import com.pico.spatial.core.math.Vector3
 
-const val HERO = 0.03f
+const val HERO = 0.045f
 
 /** A body that is already simulating cannot be moved, so every drop makes a new marble. */
 fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean = false): Entity =

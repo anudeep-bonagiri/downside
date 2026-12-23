@@ -118,6 +118,8 @@ def contour():
     old0, new0 = m.param('OldGround', 'float', 0.0), m.param('NewGround', 'float', 0.0)
     org, front = m.param('Origin', 'vector3', (0, 0, 0)), m.param('Front', 'float', 50.0)
     dusk, ink = m.param('Dusk', 'float', 0.6), m.param('Ink', 'float', 1.0)
+    beacon, bon = m.param('Beacon', 'vector3', (0, 0, 0)), m.param('BeaconOn', 'float', 0.0)
+    lamp, lon = m.param('Lamp', 'vector3', (0, 0, 0)), m.param('LampOn', 'float', 0.0)
     P = position(m)
     px = mag(ddx(P)) + mag(ddy(P)) + 1e-5            # metres covered by one pixel here
 
@@ -139,15 +141,31 @@ def contour():
     L, H = mix(lo, ln, swept), mix(ho, hn, swept)
     # Low ground is ember, high ground is bone, so "lower" reads without a legend.
     col = mixc((1.0, 0.42, 0.10), (0.96, 0.90, 0.78), clamp(H / 2.4))
-    q = (d - front) / 0.05
+    q = (d - front) / 0.028
     crest = expf(q * q * -1.0)                       # the bright edge of the sweep
     behind = front - d
     trail = expf(maxf(behind, 0.0) * -2.2) * smooth(behind, 0.0, 0.05)
     up = dot(normal(m), new) * -1.0
     ground = smooth(up, 0.75, 0.98) * (1.0 - smooth(absv(hn), 0.02, 0.35)) * swept * 0.10
-    a_line = clamp((L * (trail * 1.5 + 1.0) + crest * 0.9 + trail * 0.35 + ground) * ink)
-    rgb = mixc((0.012, 0.020, 0.024), col, a_line)
-    return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=rgb, opacity=clamp(maxf(a_line, dusk))))
+    # Slow rings spreading from the cup, so it can be found from anywhere in the room.
+    b = dist(P, beacon)
+    w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
+    call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
+    a_line = clamp((L * (trail * 1.5 + 1.0) + crest * 0.9 + trail * 0.35 + ground + call * 0.8) * ink)
+    # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
+    n = normal(m)
+    def pool(at, reach, on):
+        to = at - P
+        r = mag(to) + 0.001
+        facing = clamp(dot(n, to / r) * 0.65 + 0.35)
+        return facing * on / (1.0 + (r / reach) * (r / reach) * 2.0)
+    light = clamp(pool(lamp, 0.55, lon) + pool(beacon, 0.60, bon))
+    dark = dusk * (1.0 - light * 0.9)
+    warm = light * 0.20 * ink
+    under = 1.0 - (1.0 - dark) * (1.0 - warm)
+    base = mixc((0.012, 0.020, 0.024), (1.0, 0.50, 0.16), warm / (under + 0.001))
+    rgb = mixc(base, col, a_line)
+    return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=rgb, opacity=clamp(maxf(a_line, under))))
 
 
 def depth():
@@ -156,7 +174,40 @@ def depth():
     return m.text(m.node('ND__occlusion_surfaceshader', 'surface'))
 
 
-MATS = [contour, depth]
+def marble():
+    """A glass marble with a twisted ribbon inside. The ribbon is found where the eye's ray passes the middle."""
+    m = Mat('Marble')
+    glass, ribbon = m.param('Glass', 'color3', (0.55, 0.16, 0.02)), m.param('Ribbon', 'color3', (1.0, 0.62, 0.16))
+    r, glow = m.param('Radius', 'float', 0.03), m.param('Glow', 'float', 0.35)
+    p = position(m, 'object') / r
+    v = m.node('ND__viewdirection_vector3', 'vector3', space='object')
+    v = norm(v)
+    q = (p - v * dot(p, v)) * 0.92 + p * 0.10        # inside the glass, with a little of the surface
+    x, y, z = (dot(q, m.node('ND_combine3_vector3', 'vector3', in1=a, in2=b, in3=c)) for a, b, c in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    turn = y * 2.6
+    c, sn = m.node('ND_cos_float', 'float', **{'in': turn}), sinf(turn)
+    across, along = absv(x * c + z * sn), absv(z * c - x * sn)
+    core = (1.0 - smooth(across, 0.10, 0.17)) * (1.0 - smooth(along, 0.58, 0.72))
+    thread = (1.0 - smooth(absv(across - 0.27), 0.015, 0.045)) * (1.0 - smooth(along, 0.42, 0.55))
+    rim = clamp(1.0 - absv(dot(p, v)))
+    deep = mixc(glass, (0.02, 0.008, 0.004), rim * rim * 0.75)
+    col = mixc(mixc(deep, (1.0, 0.95, 0.86), thread * 0.85), ribbon, core)
+    lit = col * (glow * (core * 1.3 + thread + 0.45))
+    return m.text(m.node('ND_UsdPreviewSurface_surfaceshader', 'surface', diffuseColor=col, emissiveColor=lit,
+                         roughness=0.08, metallic=0.0, clearcoat=1.0, clearcoatRoughness=0.02))
+
+
+def halo():
+    """Soft light: brightest at the middle of the ball, nothing at its edge."""
+    m = Mat('Halo', blend='ADD', depth_write=False)
+    col, power = m.param('Tint', 'color3', (1.0, 0.55, 0.18)), m.param('Power', 'float', 0.5)
+    f = clamp(dot(normal(m), norm(m.node('ND__viewdirection_vector3', 'vector3', space='world'))) * 1.0)
+    f = absv(f)
+    a = f * f * f * power
+    return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=col * a, opacity=a))
+
+
+MATS = [contour, depth, marble, halo]
 HEAD = '#usda 1.0\n(\n    defaultPrim = "Root"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\ndef Xform "Root"\n{\n'
 if __name__ == '__main__':
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

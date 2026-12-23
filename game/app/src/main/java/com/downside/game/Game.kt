@@ -1,0 +1,318 @@
+package com.downside.game
+
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.ModelEntity
+import com.pico.spatial.core.ecs.PhysicsVelocityComponent
+import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.resource.AssetBundle
+import com.pico.spatial.core.ecs.resource.MeshResource
+import com.pico.spatial.core.math.Color3
+import com.pico.spatial.core.math.Quat
+import com.pico.spatial.core.math.Vector3
+import kotlin.math.abs
+
+fun Vector3.s() = "(%.2f,%.2f,%.2f)".format(x, y, z)
+
+/** Turns and rings for each puzzle. After the last one it stays at the hardest. */
+private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
+private const val POUR_EVERY = 3
+private const val POUR_COUNT = 50
+
+class Game(bundle: AssetBundle) {
+    val world = Entity().apply { setName("World") }
+    private val looks = Looks(bundle)
+    private val contour = looks.shared("Contour")
+    val room = Room(contour, looks.shared("Depth"))
+    val gravity = Gravity(world, room, contour)
+    val sound = Sound()
+    private val puzzles = Puzzles(room)
+    private val cup = Cup(looks)
+    private val trail = Trail(looks, world)
+    private val heroLook = looks.glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), HERO)
+    private val tin by lazy { looks.tin(POUR_R) }
+
+    private var ways = emptyList<Vector3>()
+    private var hero: Entity? = null
+    private var puzzle: Puzzle? = null
+    private val rings = ArrayList<Ring>()
+    private val spill = ArrayList<Entity>()
+    private var level = 0
+    private var flips = 0
+    private var used = 0
+    private var wait = -1f
+    private var after: (() -> Unit)? = null
+    private var last = Vector3.ZERO
+    private var speed = Vector3.ZERO
+    private var still = 0f
+    private var quietFor = 0f
+    private var pouring = 0f
+    private var eye = Vector3(0f, 1.6f, 0f)
+    private var ahead = Vector3(0f, 0f, -1f)
+
+    /** Test hook: play the known answer. */
+    var auto = false
+
+    var say by mutableStateOf("Looking at your room")
+        private set
+    var count by mutableStateOf("")
+        private set
+
+    init {
+        gravity.onLetGo = { wake() }
+        world.addChild(room.root)
+        world.addChild(cup.root)
+        world.addChild(sound.root)
+        cup.root.enabled = false
+    }
+
+    fun see(eye: Vector3, ahead: Vector3) {
+        this.eye = eye
+        this.ahead = ahead
+    }
+
+    fun begin() {
+        ways = puzzles.ways(eye)
+        Log.i(TAG, "READY room ${room.size} pieces, ways ${ways.joinToString { it.s() }}")
+        gravity.settle(eye)
+        gravity.duskGoal = 0.74f
+        // Straight ahead at arm's length, or wherever nearby has a clean floor under it.
+        val flat = Vector3(ahead.x, 0f, ahead.z).normalize()
+        val side = Vector3(-flat.z, 0f, flat.x)
+        val spot =
+            listOf(0f, 0.25f, -0.25f, 0.5f, -0.5f).firstNotNullOfOrNull { s ->
+                (eye + flat * 1.2f + side * s - Vector3(0f, 0.15f, 0f)).takeIf { puzzles.fall(it, gravity.down) != null }
+            } ?: (eye + flat * 1.0f)
+        drop(spot)
+        later(2.2f) { next() }
+        say = "This room has more than one floor"
+    }
+
+    private fun later(t: Float, what: () -> Unit) {
+        wait = t
+        after = what
+    }
+
+    private fun drop(at: Vector3) {
+        put(at, null, Vector3.ZERO)
+        last = at
+        speed = Vector3.ZERO
+        still = 0f
+        trail.clear()
+    }
+
+    private fun put(at: Vector3, turn: Quat?, v: Vector3) {
+        val old = hero
+        hero =
+            marble(heroLook, at).also {
+                turn?.let { q -> it.put(turn = q) }
+                if (v.length() > 0.05f) it.components.set(PhysicsVelocityComponent(v, Vector3.ZERO))
+                it.addChild(ModelEntity(MeshResource.createSphere(HERO * 3.2f), looks.halo(Color3(1f, 0.52f, 0.16f), 0.30f)))
+                world.addChild(it)
+            }
+        old?.destroy()
+        contour.setParameter("LampOn", 1f)
+    }
+
+    /**
+     * A marble that has come to rest is asleep in the physics engine, and a change of gravity does not
+     * always wake it. A new body always falls, so swap in an identical one as the new pull starts.
+     */
+    private fun wake() {
+        val h = hero ?: return
+        put(h.at, h.components[TransformComponent::class.java]!!.quaternion, speed)
+    }
+
+    private fun next() {
+        val at = hero?.at ?: return
+        val (turns, hoops) = STEPS[minOf(level, STEPS.size - 1)]
+        val p = (turns downTo 1).firstNotNullOfOrNull { puzzles.make(at, gravity.down, eye, ahead, ways, it, hoops) }
+        if (p == null) {
+            Log.i(TAG, "NO PUZZLE from ${at.s()} down ${gravity.down.s()}")
+            drop(eye + ahead * 1.0f)
+            later(2.5f) { next() }
+            return
+        }
+        level++
+        lay(p)
+        Log.i(TAG, "LEVEL $level best ${p.best} from ${p.start.s()} rings ${p.rings.size} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }}")
+    }
+
+    private fun lay(p: Puzzle) {
+        puzzle = p
+        flips = p.flips
+        used = 0
+        rings.forEach { it.remove() }
+        rings.clear()
+        for (r in p.rings) rings.add(Ring(looks, (r.from + r.to) * 0.5f, r.down, world))
+        cup.root.put(p.cup.to + p.cup.down * HERO, upTo(p.cup.down * -1f), HERO / 0.03f)
+        cup.root.enabled = true
+        cup.warmth = if (rings.isEmpty()) 0.55f else 0.15f
+        contour.setParameter("Beacon", p.cup.to + p.cup.down * HERO)
+        contour.setParameter("BeaconOn", 1f)
+        still = 0f
+        tell()
+    }
+
+    private fun tell() {
+        val left = rings.count { !it.taken }
+        say =
+            when {
+                level == 1 && used == 0 -> "Look at the cup. Pinch the surface under it."
+                level == 1 -> "That way is down now"
+                level == 2 && used == 0 -> "Through the ring first, then the cup"
+                left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
+                else -> "Now the cup"
+            }
+        count = if (flips == 1) "1 turn left" else "$flips turns left"
+    }
+
+    /** The player pinched a surface at [at]. */
+    fun pinch(at: Vector3) {
+        if (auto) return
+        val dir = (at - eye).normalize()
+        val hit = room.cast(eye, dir) ?: return
+        var n = hit.normal.normalize()
+        if (Vector3.dot(n, dir) > 0f) n = n * -1f
+        turn(n * -1f, hit.position)
+    }
+
+    private fun turn(raw: Vector3, touch: Vector3) {
+        // Walls are never scanned perfectly flat. Close to a true face means that face.
+        val to = ways.firstOrNull { Vector3.dot(it, raw) > 0.97f } ?: raw
+        if (puzzle == null || wait >= 0f || gravity.turning) return
+        if (Vector3.dot(to, gravity.down) > 0.98f) return
+        if (flips == 0) return sound.tap(touch, 0.3f)
+        flips--
+        used++
+        still = 0f
+        sound.play("flip", touch, 0.9f)
+        gravity.turn(to, touch, hero?.at ?: eye)
+        Log.i(TAG, "TURN $used to ${to.s()} at ${touch.s()} marble ${hero?.at?.s()}")
+        tell()
+    }
+
+    private fun again() {
+        val p = puzzle ?: return
+        say = "Out of turns. From the top."
+        count = ""
+        Log.i(TAG, "AGAIN level $level")
+        later(1.4f) {
+            val d = p.startDown
+            if (Vector3.dot(d, gravity.down) < 0.98f) gravity.turn(d, p.start, p.start)
+            drop(p.start - d * 0.05f)
+            lay(p)
+        }
+    }
+
+    private fun home() {
+        val p = puzzle ?: return
+        puzzle = null
+        cup.warmth = 1.5f
+        contour.setParameter("BeaconOn", 0f)
+        sound.play("home", p.cup.to, 1f)
+        say = if (used <= p.best) "Home in $used. No shorter way." else "Home in $used. It can be done in ${p.best}."
+        count = ""
+        Log.i(TAG, "HOME level $level used $used best ${p.best}")
+        if (level % POUR_EVERY == 0) {
+            pouring = 0.01f
+            later(9f) { clearSpill(); next() }
+        } else later(2.8f) { next() }
+    }
+
+    private fun clearSpill() {
+        spill.forEach { it.destroy() }
+        spill.clear()
+    }
+
+    /** The reward: the whole tin, poured in from the far side of the room. */
+    private fun pour(dt: Float) {
+        if (pouring <= 0f) return
+        pouring += dt
+        val due = minOf(POUR_COUNT, (pouring * 14f).toInt())
+        val base = hero?.at ?: return
+        val up = gravity.down * -1f
+        val roomAbove = (room.cast(base + up * 0.1f, up)?.distance ?: 1.5f).coerceIn(0.4f, 1.6f)
+        while (spill.size < due) {
+            val a = spill.size * 2.4f
+            val side = (if (abs(up.y) < 0.9f) Vector3(0f, 1f, 0f) else Vector3(1f, 0f, 0f)).let { Vector3.cross(it, up).normalize() }
+            val spread = 0.05f + 0.05f * (spill.size % 5)
+            val off = side * (spread * Math.cos(a.toDouble()).toFloat()) + Vector3.cross(up, side) * (spread * Math.sin(a.toDouble()).toFloat())
+            spill.add(marble(tin[spill.size % tin.size], base + up * (roomAbove * 0.9f) + off, POUR_R, true).also { world.addChild(it) })
+        }
+        if (spill.size >= POUR_COUNT) {
+            pouring = 0f
+            Log.i(TAG, "POURED ${spill.size}")
+        }
+    }
+
+    fun clink(at: Vector3) {
+        if (quietFor > 0f) return
+        quietFor = 0.05f
+        sound.play("clink${(1..3).random()}", at, 0.12f + 0.2f * Math.random().toFloat())
+    }
+
+    fun tick(dt: Float) {
+        if (dt <= 0f) return
+        gravity.tick(dt)
+        cup.tick(dt)
+        rings.forEach { it.tick(dt) }
+        quietFor -= dt
+        pour(dt)
+        if (wait >= 0f) {
+            wait -= dt
+            if (wait < 0f) after?.also { after = null }?.invoke()
+        }
+        val h = hero ?: return
+        val p = h.at
+        contour.setParameter("Lamp", p)
+        val v = (p - last) / dt
+        val smooth = speed * 0.5f + v * 0.5f
+        val jolt = (smooth - speed).length()
+        if (jolt > 0.22f && quietFor <= 0f && Vector3.dot(smooth, gravity.down) < Vector3.dot(speed, gravity.down)) {
+            sound.tap(p, minOf(1f, jolt * 0.7f))
+            quietFor = 0.12f
+        }
+        speed = smooth
+        val fast = speed.length()
+        val falling = abs(Vector3.dot(speed, gravity.down))
+        sound.roll(p, if (fast > 0.04f && falling < 0.05f) minOf(0.5f, fast * 0.8f) else 0f)
+        trail.tick(if (fast > 0.35f) p else null)
+
+        for (r in rings) if (!r.taken && near(last, p, r.at) < RING) {
+            r.take()
+            val got = rings.count { it.taken }
+            sound.play("ring${minOf(3, got)}", r.at, 0.9f)
+            cup.warmth = 0.15f + 0.4f * got / rings.size
+            Log.i(TAG, "RING $got of ${rings.size}")
+            tell()
+        }
+        last = p
+
+        val z = puzzle ?: return
+        if (wait >= 0f) return
+        still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
+        if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f".format((p - it.to).length())) }
+        val lost = (p - eye).length() > 14f
+        if (rings.all { it.taken } && (p - z.cup.to).length() < 0.10f && fast < 0.5f && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
+        else if (lost || (still > 0.7f && flips == 0)) again()
+        else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
+    }
+
+    private fun near(a: Vector3, b: Vector3, c: Vector3): Float {
+        val ab = b - a
+        val l = Vector3.dot(ab, ab)
+        val t = if (l < 1e-9f) 0f else (Vector3.dot(c - a, ab) / l).coerceIn(0f, 1f)
+        return (a + ab * t - c).length()
+    }
+
+    fun stop() {
+        room.stop()
+        sound.quiet()
+    }
+}
+
+const val POUR_R = 0.026f

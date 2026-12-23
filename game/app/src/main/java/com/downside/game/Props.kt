@@ -1,0 +1,184 @@
+package com.downside.game
+
+import com.pico.spatial.core.ecs.BoundingBox
+import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.ModelEntity
+import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.resource.AssetBundle
+import com.pico.spatial.core.ecs.resource.MeshModel
+import com.pico.spatial.core.ecs.resource.MeshResource
+import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
+import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import com.pico.spatial.core.math.Color3
+import com.pico.spatial.core.math.Color4
+import com.pico.spatial.core.math.Quat
+import com.pico.spatial.core.math.Vector3
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** The rotation that takes straight up to [to]. */
+fun upTo(to: Vector3): Quat {
+    val t = to.normalize()
+    if (t.y < -0.9999f) return Quat(1f, 0f, 0f, 0f)
+    val w = 1f + t.y
+    val n = sqrt(t.z * t.z + t.x * t.x + w * w)
+    return Quat(t.z / n, 0f, -t.x / n, w / n)
+}
+
+fun Entity.put(at: Vector3? = null, turn: Quat? = null, scale: Float? = null): Entity {
+    components[TransformComponent::class.java]!!.let { c ->
+        at?.let { c.position = it }
+        turn?.let { c.quaternion = it }
+        scale?.let { c.scaleVector = Vector3(it, it, it) }
+    }
+    return this
+}
+
+/** Turn a profile of (radius, height) points around the vertical, the way a lathe would. */
+fun lathe(profile: List<Pair<Float, Float>>, steps: Int = 56): MeshResource {
+    val p = ArrayList<Vector3>()
+    val n = ArrayList<Vector3>()
+    val idx = ArrayList<Int>()
+    for ((i, q) in profile.withIndex()) {
+        val a = profile[maxOf(0, i - 1)]
+        val b = profile[minOf(profile.size - 1, i + 1)]
+        val dr = b.first - a.first
+        val dh = b.second - a.second
+        val l = sqrt(dr * dr + dh * dh)
+        for (k in 0..steps) {
+            val t = 2.0 * PI * k / steps
+            val c = cos(t).toFloat()
+            val s = sin(t).toFloat()
+            p.add(Vector3(q.first * c, q.second, q.first * s))
+            n.add(Vector3(dh / l * c, -dr / l, dh / l * s))
+        }
+    }
+    val w = steps + 1
+    for (i in 0 until profile.size - 1) for (k in 0 until steps) {
+        val a = i * w + k
+        idx.addAll(listOf(a, a + w, a + 1, a + 1, a + w, a + w + 1))
+    }
+    val r = profile.maxOf { it.first }
+    val h = profile.maxOf { it.second }
+    return MeshResource.createWithMeshModel(
+        MeshModel(p, idx, n), BoundingBox(Vector3(0f, h / 2, 0f), Vector3(r, h / 2 + 0.01f, r)), "lathe")
+}
+
+class Looks(private val bundle: AssetBundle) {
+    fun load(name: String) = ShaderGraphMaterial.loadFromAssetBundle(bundle, "Looks/Root/$name")
+
+    /** For looks used by more than one thing over time. Otherwise destroying the first one frees it. */
+    fun shared(name: String) = load(name).apply { toGlobal() }
+
+    fun halo(tint: Color3, power: Float) = load("Halo").apply { setParameter("Tint", tint); setParameter("Power", power) }
+
+    fun glass(glass: Color3, ribbon: Color3, r: Float) =
+        shared("Marble").apply { setParameter("Glass", glass); setParameter("Ribbon", ribbon); setParameter("Radius", r) }
+
+    /** The five in the tin: amber, cobalt, oxblood, jade, milk. */
+    fun tin(r: Float) =
+        listOf(
+            glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), r),
+            glass(Color3(0.02f, 0.07f, 0.34f), Color3(0.45f, 0.72f, 1f), r),
+            glass(Color3(0.30f, 0.015f, 0.02f), Color3(1f, 0.30f, 0.20f), r),
+            glass(Color3(0.02f, 0.22f, 0.12f), Color3(0.62f, 0.95f, 0.55f), r),
+            glass(Color3(0.55f, 0.53f, 0.48f), Color3(1f, 0.97f, 0.90f), r)
+        )
+
+    val brass =
+        PhysicallyBasedMaterial.create().apply {
+            setBaseColor(Color4(0.90f, 0.58f, 0.22f, 1f))
+            setMetallic(1f)
+            setRoughness(0.24f)
+            setEmissiveColor(Color4(0.10f, 0.045f, 0.01f, 1f))
+        }
+}
+
+/** A small turned brass cup with a light in it. */
+class Cup(looks: Looks) {
+    private val light = looks.halo(Color3(1f, 0.56f, 0.18f), 0.4f)
+    private val well = UnlitMaterial.create().apply { setBaseColor(Color4(1f, 0.55f, 0.18f, 1f)) }
+    private val glow = ModelEntity(MeshResource.createSphere(0.17f), light).put(Vector3(0f, 0.03f, 0f))
+    val root =
+        Entity().apply {
+            setName("Cup")
+            addChild(
+                ModelEntity(
+                    lathe(
+                        listOf(
+                            0.050f to 0f, 0.054f to 0.004f, 0.050f to 0.010f, 0.056f to 0.022f, 0.064f to 0.036f, 0.068f to 0.050f,
+                            0.071f to 0.054f, 0.068f to 0.058f, 0.063f to 0.054f, 0.058f to 0.038f, 0.048f to 0.018f, 0.030f to 0.007f, 0.001f to 0.004f)),
+                    looks.brass)
+            )
+            addChild(ModelEntity(lathe(listOf(0.047f to 0.0165f, 0.0005f to 0.0170f)), well))
+            addChild(glow)
+        }
+    var warmth = 0.35f
+    private var now = 0f
+
+    fun tick(dt: Float) {
+        now += (warmth - now) * minOf(1f, dt * 5f)
+        light.setParameter("Power", now)
+        glow.put(scale = 0.75f + now * 0.8f)
+    }
+}
+
+const val RING = 0.17f
+
+/** A thin hoop the marble has to fall through. */
+class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: Entity) {
+    private val line = UnlitMaterial.create().apply { setBaseColor(Color4(1f, 0.88f, 0.66f, 1f)) }
+    private val light = looks.halo(Color3(1f, 0.70f, 0.36f), 0.22f)
+    private val hoop = ModelEntity(MeshResource.createTorus(RING, RING * 0.955f), line)
+    private val glow = ModelEntity(MeshResource.createSphere(RING * 1.4f), light)
+    val root = Entity().apply { setName("Ring"); addChild(hoop); addChild(glow); put(at, upTo(along), 0.01f) }
+    var taken = false
+        private set
+
+    private var age = 0f
+    private var gone = 0f
+
+    init {
+        parent.addChild(root)
+    }
+
+    fun take() {
+        taken = true
+    }
+
+    fun tick(dt: Float) {
+        age += dt
+        if (!taken) {
+            val s = minOf(1f, age * 2.5f)
+            root.put(scale = s * s * (3f - 2f * s))
+        } else if (gone < 1f) {
+            gone = minOf(1f, gone + dt * 2.2f)
+            root.put(scale = 1f + gone * 1.4f)
+            light.setParameter("Power", (1f - gone) * 1.1f)
+            hoop.put(scale = maxOf(0.001f, 1f - gone * gone))
+            if (gone >= 1f) root.enabled = false
+        }
+    }
+
+    fun remove() = root.destroy()
+}
+
+/** Light left behind by a falling marble. */
+class Trail(looks: Looks, parent: Entity) {
+    private val look = looks.halo(Color3(1f, 0.48f, 0.12f), 0.30f)
+    private val mesh = MeshResource.createSphere(0.042f)
+    private val beads = List(40) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
+    private val path = ArrayDeque<Vector3>()
+
+    fun clear() = path.clear()
+
+    fun tick(at: Vector3?) {
+        if (at != null && (path.isEmpty() || (path.first() - at).length() > 0.022f)) path.addFirst(at)
+        else if (path.isNotEmpty()) path.removeLast()
+        while (path.size > beads.size) path.removeLast()
+        beads.forEachIndexed { i, b -> path.getOrNull(i)?.let { b.put(it, scale = 1f - i / 42f) } ?: b.put(Vector3(0f, -50f, 0f)) }
+    }
+}
