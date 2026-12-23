@@ -224,10 +224,26 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         return at
     }
 
+    /** Where to turn to find [p], or null when it is already in view. */
+    private fun away(p: Vector3): String? {
+        val to = (p - eye).normalize()
+        if (Vector3.dot(to, ahead) > 0.76f) return null
+        val flat = Vector3(ahead.x, 0f, ahead.z).normalize()
+        val right = to.x * -flat.z + to.z * flat.x
+        return when {
+            abs(to.y) > 0.75f -> if (to.y > 0) "above you" else "at your feet"
+            Vector3.dot(to, flat) < -0.6f -> "behind you"
+            right > 0 -> "to your right"
+            else -> "to your left"
+        }
+    }
+
     private fun tell() {
         val left = rings.count { !it.taken }
+        val away = away(cupAt)
         say =
             when {
+                away != null && used == 0 -> "The cup is $away"
                 level == 1 && used == 0 -> "Look at the cup. Pinch the surface under it."
                 level == 1 -> "That way is down now"
                 level == 2 && used == 0 -> "Through the ring first, then the cup"
