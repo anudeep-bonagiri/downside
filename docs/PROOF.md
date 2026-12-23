@@ -5,7 +5,7 @@ Newest last. Each entry is a real run of the sponsor's tech in this project.
 - `hack prove --saw "what you saw"` records a run only a person can do: a camera on your face, a phone, a device.
 
 ## 2026-12-23 16:10 PASS command: `bash spike/prove.sh`
-Commit: 9d24af0
+Commit: 23b5e44
 Exit 0 in 53 s
 ```
 Success
@@ -32,7 +32,7 @@ TAPS 6 of 6 landed where aimed
 ```
 
 ## 2026-12-23 16:56 FAIL command: `python3 game/prove.py`
-Commit: cc0fb66
+Commit: ad9d324
 Exit 1 in 117 s
 ```
 FAIL livingroom_day: 3 puzzles solved with the planned answer, 0 failed, landings at most 0.7 cm off plan, 1 pours of 50, frame rate 52 to 60
@@ -41,7 +41,7 @@ PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (-1.42,
 ```
 
 ## 2026-12-23 16:59 FAIL command: `python3 game/prove.py`
-Commit: cc0fb66
+Commit: ad9d324
 Exit 1 in 132 s
 ```
 FAIL livingroom_day: 3 puzzles in a row solved in 60 s at triple speed with the planned answer, 4 failed, landings at most 59.6 cm off plan, 1 pours of 50, frame rate 54 to 60, 4 different of 4
@@ -50,7 +50,7 @@ PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (1.28,0
 ```
 
 ## 2026-12-23 17:04 PASS command: `python3 game/prove.py`
-Commit: cc0fb66
+Commit: ad9d324
 Exit 0 in 104 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 31 s at triple speed with the planned answer, 0 failed, landings at most 7.0 cm off plan, 1 pours of 50, frame rate 53 to 59, 5 different of 5
@@ -59,7 +59,7 @@ PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (-2.07,
 ```
 
 ## 2026-12-23 17:15 FAIL command: `python3 game/prove.py`
-Commit: 5c5652f
+Commit: 711ddc3
 Exit 1 in 124 s
 ```
 FAIL livingroom_day: 3 puzzles in a row solved in 60 s at triple speed with the planned answer, 3 failed, landings at most 87.5 cm off plan, 1 pours of 50, frame rate 51 to 59, 4 different of 4
@@ -68,7 +68,7 @@ PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (1.46,0
 ```
 
 ## 2026-12-23 17:21 PASS command: `python3 game/prove.py`
-Commit: 5c5652f
+Commit: 711ddc3
 Exit 0 in 99 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 28 s at triple speed with the planned answer, 0 failed, landings at most 11.5 cm off plan, 1 pours of 50, frame rate 50 to 59, 5 different of 5
@@ -77,7 +77,7 @@ PASS real gaze and pinch solves level 1: TURN 1 to (0.00,-0.00,-1.00) at (1.46,0
 ```
 
 ## 2026-12-23 17:28 PASS command: `python3 game/prove.py`
-Commit: 3e6df3e
+Commit: c91b749
 Exit 0 in 102 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 31 s at triple speed with the planned answer, 0 failed, landings at most 7.2 cm off plan and 0.7 cm off the surface, 1 pours of 50, frame rate 51 to 59, 4 different of 5
@@ -86,7 +86,7 @@ PASS real gaze and pinch solves level 1: TURN 1 to (-0.00,1.00,-0.00) at (-0.03,
 ```
 
 ## 2026-12-23 17:37 PASS command: `python3 game/prove.py`
-Commit: 009d603
+Commit: 7d2dffe
 Exit 0 in 106 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 34 s at triple speed with the planned answer, 0 failed, landings at most 7.2 cm off plan and 0.7 cm off the surface, 1 pours of 50, frame rate 48 to 58, 4 different of 5
