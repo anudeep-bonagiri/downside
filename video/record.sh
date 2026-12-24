@@ -1,6 +1,6 @@
 #!/bin/bash
 # Read the whole script in one go. The mic is on only while it says RECORDING. Nothing leaves this Mac.
-cd "$(dirname "$0")"; mkdir -p voice; printf '\033[8;52;150t'; sleep .5; clear
+cd "$(dirname "$0")"; mkdir -p voice; printf '\033[8;52;160t'; sleep .5; clear
 grep -v '^$' SCRIPT.md | sed -n '5,$p' | sed -E $'s/^## (.*)/\\\n\033[33m\\1\033[0m/; s/^([A-Z])/  \\1/'
 echo; echo "  Leave a second between lines. Mess up? Pause, then say that whole line again."
 read -r -p "  Press Enter to start recording. " _
