@@ -1,0 +1,75 @@
+1
+00:00:00,150 --> 00:00:02,924
+This is a flat window, hanging in a living room.
+
+2
+00:00:03,516 --> 00:00:04,710
+Now it's a bedroom.
+
+3
+00:00:05,316 --> 00:00:08,027
+Now it's a museum. The window didn't notice.
+
+4
+00:00:08,616 --> 00:00:12,171
+That's how a lot of headset apps treat your room. As wallpaper.
+
+5
+00:00:12,783 --> 00:00:15,819
+But your room is the one thing a headset has that a phone doesn't.
+
+6
+00:00:16,416 --> 00:00:17,951
+So I made the room the game.
+
+7
+00:00:19,151 --> 00:00:20,990
+Look at the ceiling, and pinch.
+
+8
+00:00:21,840 --> 00:00:23,371
+Now the ceiling is the floor.
+
+9
+00:00:26,483 --> 00:00:30,733
+Next, the cup is dark. The ring lights it, so you have to plan.
+
+10
+00:00:31,013 --> 00:00:32,887
+Ceiling first. Then the wall.
+
+11
+00:00:37,916 --> 00:00:40,618
+Change the room now, and you get a different puzzle.
+
+12
+00:00:40,898 --> 00:00:47,716
+The game reads the scanned walls, works out where the marble would land each way, and only sets puzzles it has already solved.
+
+13
+00:00:51,149 --> 00:00:53,642
+Solve three, and you get fifty marbles.
+
+14
+00:00:56,399 --> 00:00:58,276
+No goal. Just tip the room.
+
+15
+00:01:07,050 --> 00:01:15,630
+I built it with Claude Code and PICO's command line tool. The agent writes the code, starts the emulator, plays the game, and measures every landing.
+
+16
+00:01:16,016 --> 00:01:24,000
+When we made the marble bigger, the rings vanished from the bedroom. It noticed, wrote a test for that, failed it, and fixed the puzzle search.
+
+17
+00:01:24,416 --> 00:01:28,968
+But it can't feel confused. I played it, and didn't know the ring came first.
+
+18
+00:01:29,383 --> 00:01:33,698
+So now the cup stays dark, and if you skip the ring, it tells you why.
+
+19
+00:01:34,433 --> 00:01:36,476
+Downside. Your room is the game.

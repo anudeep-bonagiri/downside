@@ -1,0 +1,21 @@
+{
+ "a1": "This is a flat window, hanging in a living room.",
+ "a2": "Now it's a bedroom.",
+ "a3": "Now it's a museum. The window didn't notice.",
+ "a4": "That's how a lot of headset apps treat your room. As wallpaper.",
+ "a5": "But your room is the one thing a headset has that a phone doesn't.",
+ "b1": "So I made the room the game.",
+ "b2": "Look at the ceiling, and pinch.",
+ "b3": "Now the ceiling is the floor.",
+ "c1": "Next, the cup is dark. The ring lights it, so you have to plan.",
+ "c2": "Ceiling first. Then the wall.",
+ "d1": "Change the room now, and you get a different puzzle.",
+ "d2": "The game reads the scanned walls, works out where the marble would land each way, and only sets puzzles it has already solved.",
+ "e1": "Solve three, and you get fifty marbles.",
+ "e2": "No goal. Just tip the room.",
+ "f1": "I built it with Claude Code and PICO's command line tool. The agent writes the code, starts the emulator, plays the game, and measures every landing.",
+ "f2": "When we made the marble bigger, the rings vanished from the bedroom. It noticed, wrote a test for that, failed it, and fixed the puzzle search.",
+ "g1": "But it can't feel confused. I played it, and didn't know the ring came first.",
+ "g2": "So now the cup stays dark, and if you skip the ring, it tells you why.",
+ "h1": "Downside. Your room is the game."
+}

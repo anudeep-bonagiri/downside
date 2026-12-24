@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Cut the video. Picture: real emulator recordings from takes/. Sound: the game's own files, placed where the log says
+the game played them, because the emulator's recorder saves no sound. Voice: voice/*.wav from record.sh, or a computer
+voice standing in until those exist. The cut stretches to fit the voice.   build.py -> video/downside.mp4 + .srt"""
+import json, os, subprocess, sys, wave
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from sync import events, start
+os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('build', exist_ok=True)
+SR, FPS, W, H = 48000, 30, 1920, 1080; BONE, EMBER, NIGHT, DIM = (245, 230, 199), (255, 154, 74), (14, 11, 9), (150, 138, 120)
+run = lambda c: subprocess.run(c, check=True); L = json.load(open('lines.json')); GAP = .28
+def pcm(path, extra=()): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', path, *extra, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
+def voice(k):
+    own = f'voice/{k}.wav'
+    if not os.path.exists(own):
+        os.makedirs('build/say', exist_ok=True); own = f'build/say/{k}.aiff'; run(['say', '-v', os.environ.get('VOICE', 'Samantha'), '-r', '178', '-o', own, L[k]])
+    a = pcm(own, ['-af', 'highpass=f=70,loudnorm=I=-17:TP=-2']); loud = np.where(np.abs(a) > .015)[0]
+    return a[max(0, loud[0] - 1500):loud[-1] + 4000]
+VO = {k: voice(k) for k in L}; dur = lambda k: len(VO[k]) / SR; mine = sum(os.path.exists(f'voice/{k}.wav') for k in L)
+F = lambda size, heavy=False: ImageFont.truetype('/System/Library/Fonts/Avenir Next.ttc', size, index=2 if heavy else 5)
+MONO = lambda s: ImageFont.truetype('/System/Library/Fonts/Menlo.ttc', s)
+T0 = {n: start(n)[0] for n in ('bedroom', 'living', 'dark')}; EV = {n: [(t - T0[n], k, r) for t, k, r in events(n)] for n in T0}
+def at(take, kind, n=0): return [t for t, k, r in EV[take] if k == kind][n]
+
+# ---- pictures drawn for the edit -------------------------------------------------------------
+def sheet(name, draw, base=None):
+    im = Image.new('RGBA', (W, H), base or (0, 0, 0, 0)); draw(ImageDraw.Draw(im), im); im.save(f'build/{name}.png'); return f'build/{name}.png'
+def soft(im, box, a=150):
+    from PIL import ImageFilter
+    s = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(s).rounded_rectangle(box, 60, fill=(8, 6, 5, a)); im.alpha_composite(s.filter(ImageFilter.GaussianBlur(40)))
+def big(name, text, y=945, size=66, colour=BONE):
+    def d(p, im):
+        w = p.textlength(text, F(size, True)); soft(im, (W / 2 - w / 2 - 70, y - 40, W / 2 + w / 2 + 70, y + size + 50)); ImageDraw.Draw(im).text((W / 2, y), text, font=F(size, True), fill=colour, anchor='ma')
+    return sheet(name, d)
+def title(name, sub=True):
+    def d(p, im):
+        soft(im, (360, 330, 1560, 760), 190); p = ImageDraw.Draw(im); p.text((W / 2, 400), 'Downside', font=F(190, True), fill=BONE, anchor='ma')
+        if sub: p.text((W / 2, 640), 'Your room is the game.', font=F(58), fill=EMBER, anchor='ma')
+    return sheet(name, d)
+def credits():
+    def d(p, im):
+        soft(im, (60, 850, 1860, 1050), 200); p = ImageDraw.Draw(im)
+        p.text((W / 2, 890), 'Kotlin and PICO Spatial SDK 6.3.4.  Built with Claude Code, pico-cli and PICO Spatial Editor.', font=F(34), fill=BONE, anchor='ma')
+        p.text((W / 2, 946), 'All play captured in PICO Emulator 6.3.1. Game sounds laid in from its log. Terminal text shortened from real runs.', font=F(30), fill=DIM, anchor='ma')
+    return sheet('credits', d)
+def pinch():
+    def d(p, im):
+        soft(im, (60, 60, 420, 170), 170); p = ImageDraw.Draw(im); p.ellipse((92, 88, 142, 138), outline=EMBER, width=5); p.ellipse((110, 106, 124, 120), fill=EMBER); p.text((166, 90), 'look + pinch', font=F(40, True), fill=BONE)
+    return sheet('pinch', d)
+SIDE = 860          # the square of play beside the terminal
+def terminal(name, lines, foot):
+    """One still for each state of the screen."""
+    out = []
+    for n in range(len(lines) + 1):
+        def d(p, im):
+            p.text((80, 96), foot, font=F(50, True), fill=BONE); y = 250
+            for t, s, c in lines[:n]:
+                for part in s.split('\n'): p.text((80, y), part, font=MONO(29), fill=c); y += 44
+                y += 26
+        out.append(sheet(f'{name}{n}', d, NIGHT + (255,)))
+    return out
+GREEN, RED = (140, 210, 130), (255, 110, 90)
+
+# ---- the cut: each shot is a stretch of a take, with the lines said over it --------------------
+shots, clock = [], 0.0
+def shot(take, begin, lines=(), least=0, y=.215, y2=None, over=(), lead=.15, tail=.25, pt=None, speed=1.0, stills=None, game=1.0, src=None, fade=0):
+    """lines: keys, or (key, seconds from the start of the shot at the earliest)."""
+    global clock; t, said = lead, []
+    for l in lines:
+        k, early = l if isinstance(l, tuple) else (l, 0); t = max(t, early); said.append((k, t)); t += dur(k) + GAP
+    long = max(least, (t - GAP + tail) if said else 0); long = round(long * FPS) / FPS
+    shots.append(dict(i=len(shots), take=take, begin=begin, long=long, at=clock, said=said, y=y, y2=y if y2 is None else y2, over=over, pt=pt, speed=speed, stills=stills, game=game, src=src, fade=fade)); clock += long
+A2, A3 = 10.7, 18.1
+shot('windows', 5.0, ['a1'], y=.27, tail=.45, over=[(big('w1', 'A flat window.'), .3, 99)], game=0)
+shot('windows', A2, ['a2'], y=.27, tail=.45, over=[(big('w2', 'Same window.'), .1, 99)], game=0)
+shot('windows', A3, ['a3'], y=.27, tail=.45, over=[(big('w3', 'Same window.'), .1, 99)], game=0)
+shot('three', 0, ['a4'], y=.27, tail=.45, over=[(big('w4', 'Your room is wallpaper.'), .5, 99)], game=0)
+shot('windows', .4, ['a5'], y=.27, tail=.45, over=[(big('w5', 'The room is the best part.'), 1.0, 99)], game=0)
+b = at('living', 'TURN'); pre = max(3.4, dur('b1') + dur('b2') + 1.7)
+shot('living', b - pre, ['b1', ('b2', pre - dur('b2') - .35), ('b3', pre + .5)], least=pre + 5.0, y=.243, y2=.163, pt=pre + .8, over=[(title('title', False), .1, dur('b1') + .5), (pinch(), pre - .3, 1.6)])
+c1 = at('living', 'TURN', 1); c2 = at('living', 'TURN', 2); pre = dur('c1') + .5
+shot('living', c1 - min(pre, 5.0), ['c1', 'c2'], least=min(pre, 5.0) + (c2 - c1) + 3.4, y=.243, y2=.163, pt=min(pre, 5.0) + .8, over=[(pinch(), min(pre, 5.0) - .3, 1.4), (pinch(), min(pre, 5.0) + c2 - c1 - .3, 1.4)])
+d1 = at('bedroom', 'LEVEL', 1)
+shot('bedroom', d1 + .3, ['d1', 'd2'], least=at('bedroom', 'HOME', 1) - d1 + 1.6, y=.243, y2=.163, pt=at('bedroom', 'TURN', 2) - d1 - .1)
+e1 = at('bedroom', 'POURED') - 1.9
+shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.25, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
+v = dur('f1')
+term = [(0, '$ pico-cli app launch com.downside.game\n$ python3 game/prove.py', BONE), (v * .45, 'PASS  livingroom_day\n      5 puzzles in a row solved, 0 failed', GREEN), (v * .60, 'PASS  bedroom_day\n      5 puzzles in a row solved, 0 failed', GREEN), (v * .75, 'PASS  real gaze and pinch solves level 1', GREEN), (v * .88, 'PASS  a marble in the cup without\n      the ring is told why', GREEN)]
+shot('', 0, ['f1'], stills=(terminal('ta', term, 'The agent plays its own game'), [t for t, *_ in term], 'bedroom', at('bedroom', 'LEVEL', 0), 3.0), game=0)
+v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .74, '$ python3 game/prove.py', BONE), (v * .84, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
+shot('', 0, ['f2'], stills=(terminal('tb', fix, 'It broke this, then caught it'), [t for t, *_ in fix], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
+k = at('dark', 'DARK')
+shot('dark', 1.0, ['g1'], y=.243, over=[(big('g', 'This is where I got stuck.', y=60, size=50), .8, 99)])
+shot('dark', k - .6, ['g2'], least=4.4, y=.243)
+s = at('bedroom', 'SLOSH', 1) + 3.6
+shot('bedroom', s, ['h1'], least=3.0, lead=.5, y=.05, over=[(title('title2'), .2, 99), (credits(), .8, 99)], tail=2.6, speed=.55, fade=1.0)
+total = clock
+
+# ---- picture ------------------------------------------------------------------------------------
+def cut(s):
+    out = f"build/s{s['i']:02d}.mp4"; n = s['long']; enc = ['-an', '-r', str(FPS), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-pix_fmt', 'yuv420p', out]
+    if s['stills']:
+        pics, when, take, frm, fast = s['stills']; txt = f"build/s{s['i']:02d}.txt"; when = when + [n]
+        with open(txt, 'w') as f:
+            for j in range(len(when) - 1): f.write(f"file '{os.path.basename(pics[j + 1])}'\nduration {when[j + 1] - when[j]:.3f}\n")
+            f.write(f"file '{os.path.basename(pics[-1])}'\n")
+        run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', txt, '-ss', str(frm), '-t', f'{n * fast + .5:.3f}', '-i', f'takes/{take}.mp4', '-filter_complex',
+             f"[0:v]fps={FPS}[a];[1:v]setpts=(PTS-STARTPTS)/{fast},fps={FPS},scale={SIDE}:{SIDE}[b];[a][b]overlay={W - SIDE - 80}:{(H - SIDE) // 2}:eof_action=repeat[v]", '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
+    pan = f"(ih-iw*9/16)*0+ih*({s['y']}+({s['y2']}-{s['y']})*min(1\\,max(0\\,(t-{n * .45 if s['pt'] is None else s['pt']:.2f})/1.4)))"
+    if s['take'] == 'three':
+        ins = sum((['-ss', str(t), '-t', f'{n + .2:.3f}', '-i', 'takes/windows.mp4'] for t in (5.6, A2 + .3, A3 + .3)), [])
+        g = ''.join(f"[{j}:v]fps={FPS},crop=iw:iw*9/16:0:ih*{s['y']},scale={W}:{H},crop={W // 3}:{H}:{W // 3 * j}:0,setpts=PTS-STARTPTS[p{j}];" for j in range(3)) + '[p0][p1][p2]hstack=3,drawbox=x=639:w=3:h=ih:color=black@0.6:t=fill,drawbox=x=1279:w=3:h=ih:color=black@0.6:t=fill[v0]'; m = 3
+    else:
+        ins = ['-ss', f"{max(0, s['begin']):.3f}", '-t', f"{n * s['speed'] + .3:.3f}", '-i', f"takes/{s['take']}.mp4"]; m = 1
+        g = f"[0:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},crop=iw:iw*9/16:0:'{pan}',scale={W}:{H},tpad=stop_mode=clone:stop_duration=6[v0]"
+    for j, (png, a, d) in enumerate(s['over']):
+        b = min(a + d, n); ins += ['-loop', '1', '-t', f'{n:.3f}', '-i', png]; last = b >= n
+        g += f";[{m + j}:v]format=rgba,fade=in:st={a:.2f}:d=0.25:alpha=1" + ('' if last else f",fade=out:st={b - .3:.2f}:d=0.3:alpha=1") + f"[o{j}];[v{j}][o{j}]overlay=format=auto[v{j + 1}]"
+    z = len(s['over']); g += f";[v{z}]" + (f"fade=out:st={n - s['fade']:.2f}:d={s['fade']}" if s['fade'] else 'null') + '[v]'
+    run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', g, '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
+with ThreadPoolExecutor(4) as ex: parts = list(ex.map(cut, shots))
+
+# ---- sound --------------------------------------------------------------------------------------
+N = int((total + 1) * SR); talk, play = np.zeros(N), np.zeros(N); SND = {f[:-4]: pcm(f'../game/app/src/main/assets/audio/{f}') for f in os.listdir('../game/app/src/main/assets/audio')}
+def put(bus, a, t, g=1.0):
+    i = int(t * SR); a = a[:max(0, len(bus) - i)]; bus[i:i + len(a)] += a * g
+srt = []
+for s in shots:
+    for k, t in s['said']: put(talk, VO[k], s['at'] + t); srt.append((s['at'] + t, s['at'] + t + dur(k), L[k]))
+    if s['game'] and s['take'] in EV:
+        for t, kind, r in EV[s['take']]:
+            if kind == 'SOUND' and s['begin'] <= t < s['begin'] + s['long'] * s['speed']: name, vol = r.split()[:2]; put(play, SND[name], s['at'] + (t - s['begin']) / s['speed'], float(vol) * .55)
+# A quiet chord under it all, made here from sine waves: D, A, D, F#, warmer once the game begins.
+x = np.arange(N) / SR; pad = sum(np.sin(2 * np.pi * f * x + p) * a * (1 + .35 * np.sin(2 * np.pi * r * x + p)) for f, a, r, p in ((73.42, 1, .05, 0), (110, .7, .07, 1), (146.83, .5, .06, 2), (185, .28, .09, 3), (220, .2, .11, 4)))
+game_on = next(s['at'] for s in shots if s['take'] == 'living'); pad *= np.interp(x, [0, 2, game_on - .3, game_on + .8, total - 2, total], [0, .35, .35, 1, 1, 0]) * .018
+env = np.convolve(np.abs(talk), np.ones(9600) / 9600, 'same'); duck = 1 - .55 * np.clip(env / .03, 0, 1)
+mix = talk + (play + pad) * duck; mix = np.tanh(mix / max(1e-6, np.abs(mix).max()) * 1.15) * .85
+with wave.open('build/mix.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
+stamp = lambda t: '%02d:%02d:%02d,%03d' % (t // 3600, t // 60 % 60, t % 60, t % 1 * 1000)
+open('downside.srt', 'w').write('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{t}\n' for i, (a, b, t) in enumerate(srt, 1)))
+open('build/list.txt', 'w').write(''.join(f"file '{os.path.basename(p)}'\n" for p in parts))
+run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', 'build/list.txt', '-i', 'build/mix.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-15:TP=-1.5', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-t', f'{total:.3f}', '-movflags', '+faststart', 'downside.mp4'])
+for s in shots: print(f"{s['at']:6.1f}  {s['long']:5.1f}  {s['take'] or 'screen':8} {' '.join(k for k, _ in s['said'])}")
+print(f'{total:.1f} s, game starts at {game_on:.1f} s, {mine} of {len(L)} lines in your voice')
