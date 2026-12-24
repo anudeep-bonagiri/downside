@@ -7,69 +7,69 @@ This is a flat window, hanging in a living room.
 Now it's a bedroom.
 
 3
-00:00:05,316 --> 00:00:08,027
-Now it's a museum. The window didn't notice.
+00:00:05,316 --> 00:00:08,314
+Now it's a museum. The window didn't even notice.
 
 4
-00:00:08,616 --> 00:00:12,171
-That's how a lot of headset apps treat your room. As wallpaper.
+00:00:08,916 --> 00:00:12,816
+That's how a lot of headset apps treat your room. It's just wallpaper.
 
 5
-00:00:12,783 --> 00:00:15,819
+00:00:13,416 --> 00:00:16,452
 But your room is the one thing a headset has that a phone doesn't.
 
 6
-00:00:16,416 --> 00:00:17,951
+00:00:17,050 --> 00:00:18,585
 So I made the room the game.
 
 7
-00:00:19,151 --> 00:00:20,990
+00:00:19,785 --> 00:00:21,623
 Look at the ceiling, and pinch.
 
 8
-00:00:21,840 --> 00:00:23,371
+00:00:22,473 --> 00:00:24,004
 Now the ceiling is the floor.
 
 9
-00:00:26,483 --> 00:00:30,733
-Next, the cup is dark. The ring lights it, so you have to plan.
+00:00:27,116 --> 00:00:30,144
+Next one, the cup is dark. The ring lights it.
 
 10
-00:00:31,013 --> 00:00:32,887
-Ceiling first. Then the wall.
+00:00:30,424 --> 00:00:33,756
+So the order matters. Ceiling first, then the wall.
 
 11
-00:00:37,916 --> 00:00:40,618
+00:00:37,250 --> 00:00:39,952
 Change the room now, and you get a different puzzle.
 
 12
-00:00:40,898 --> 00:00:47,716
-The game reads the scanned walls, works out where the marble would land each way, and only sets puzzles it has already solved.
+00:00:40,232 --> 00:00:47,807
+The game tests where the marble would land off each wall it scanned. Red ones miss, so they're out. And it keeps one path it knows works.
 
 13
-00:00:51,149 --> 00:00:53,642
+00:00:56,883 --> 00:00:59,375
 Solve three, and you get fifty marbles.
 
 14
-00:00:56,399 --> 00:00:58,276
-No goal. Just tip the room.
+00:01:02,133 --> 00:01:04,504
+No goal here. Just tip the room over.
 
 15
-00:01:07,050 --> 00:01:15,630
-I built it with Claude Code and PICO's command line tool. The agent writes the code, starts the emulator, plays the game, and measures every landing.
+00:01:13,416 --> 00:01:21,955
+I built this with Claude Code and PICO's command line tool. It writes the code, opens the emulator, plays the game, and checks where the marble lands.
 
 16
-00:01:16,016 --> 00:01:24,000
-When we made the marble bigger, the rings vanished from the bedroom. It noticed, wrote a test for that, failed it, and fixed the puzzle search.
+00:01:22,350 --> 00:01:30,567
+When we made the marble bigger, the rings disappeared from the bedroom. It noticed, wrote a test for it, failed its own test, and then fixed it.
 
 17
-00:01:24,416 --> 00:01:28,968
-But it can't feel confused. I played it, and didn't know the ring came first.
+00:01:30,983 --> 00:01:37,683
+But it can't tell when something's confusing. I played it, and missed that the ring came first. The cup was already glowing.
 
 18
-00:01:29,383 --> 00:01:33,698
+00:01:38,083 --> 00:01:42,398
 So now the cup stays dark, and if you skip the ring, it tells you why.
 
 19
-00:01:34,433 --> 00:01:36,476
+00:01:43,133 --> 00:01:45,176
 Downside. Your room is the game.

@@ -29,7 +29,7 @@ private const val POUR_COUNT = 50
 private const val FREE_TIME = 16f
 /** How many of the tin light the room for real. The shader has a place for each. */
 private const val LAMPS = 15
-private const val DUSK = 0.74f
+private const val DUSK = 0.52f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
@@ -51,6 +51,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val glowBall by lazy { MeshResource.createSphere(POUR_R * 2.4f).apply { toGlobal() } }
     private val thread = Thread(looks, world)
     private val sparks = Sparks(looks, world)
+    private val xray by lazy { XRay(world) }
     private var loud = 1f
     private var joy = 9f
 
@@ -372,7 +373,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 }
                 cup.root.enabled = false
                 say = "Three done. Here are fifty marbles."
-                gravity.duskGoal = 0.90f
+                gravity.duskGoal = 0.74f
                 pouring = 0.01f
                 free = true
                 later(FREE_TIME) { next() }
@@ -440,6 +441,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         pour(dt)
         if (ways.isNotEmpty()) dust.tick(dt, eye + ahead * 2.4f, gravity.down, gravity.pulling && gravity.drawn, loud)
         thread.tick(dt)
+        xray.tick(dt)
         sparks.tick(dt, gravity.down)
         // The lines speak while the room turns, then step back and leave the marble the stage.
         val goal = if (gravity.turning) 0.75f else if (free) 0.15f else 0.35f
@@ -498,7 +500,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val side = speed - gravity.down * falling(speed)
         // A damped spring: it eases the marble in and cannot fling it past.
         val t = gravity.tempo
-        val pull = if (drawn) (flat * 14f - side * 7.5f) * (h.mass * t * t) else Vector3.ZERO
+        // The force holds for a whole frame, so after a long frame it is softened: too stiff, and it throws the marble instead.
+        val stiff = minOf(14f * t * t, 0.25f / (real * real))
+        val damp = minOf(7.5f * t, 0.5f / real)
+        val ease = flat * stiff - side * damp
+        val most = 4f * t * t
+        val pull = if (drawn) ease * (h.mass * minOf(1f, most / maxOf(ease.length(), 0.001f))) else Vector3.ZERO
         if (drawn || pulling) h.components.set(PhysicsForceComponent(pull, Vector3.ZERO))
         // No wall is perfectly square, and a perfect ball would creep along it for ever. Real glass stops.
         slow = if (landed && !drawn && speed.length() < 0.08f * t && gap(p) < 0.012f) slow + dt * t else 0f
@@ -540,6 +547,16 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val l = Vector3.dot(ab, ab)
         val t = if (l < 1e-9f) 0f else (Vector3.dot(c - a, ab) / l).coerceIn(0f, 1f)
         return (a + ab * t - c).length()
+    }
+
+    /** Debug view: draw what the puzzle search tried from here, and the path it kept. */
+    fun reveal() {
+        val z = puzzle ?: return
+        // The search starts from many places in front of the player. Show the falls from two dozen of them.
+        val others = puzzles.starts(eye, ahead, z.startDown).take(24).mapNotNull { puzzles.fall(it, z.startDown) }
+        val all = (others.flatMap { puzzles.falls(it, z.startDown, ways, 1) } + puzzles.falls(z.start, z.startDown, ways)).shuffled()
+        Log.i(TAG, "XRAY ${all.size} falls, ${all.count { !it.second }} thrown out")
+        xray.show(all, z.legs)
     }
 
     /** Test hook: put the marble in the cup without going through any ring. */

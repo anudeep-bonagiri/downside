@@ -49,12 +49,13 @@ def pinch():
         soft(im, (60, 60, 420, 170), 170); p = ImageDraw.Draw(im); p.ellipse((92, 88, 142, 138), outline=EMBER, width=5); p.ellipse((110, 106, 124, 120), fill=EMBER); p.text((166, 90), 'look + pinch', font=F(40, True), fill=BONE)
     return sheet('pinch', d)
 SIDE = 860          # the square of play beside the terminal
-def terminal(name, lines, foot):
+def terminal(name, lines, foot, under=None):
     """One still for each state of the screen."""
     out = []
     for n in range(len(lines) + 1):
         def d(p, im):
             p.text((80, 96), foot, font=F(50, True), fill=BONE); y = 250
+            if under: p.text((W - 80 - SIDE / 2, 992), under(n), font=F(38, True), fill=EMBER, anchor='ma')
             for t, s, c in lines[:n]:
                 for part in s.split('\n'): p.text((80, y), part, font=MONO(29), fill=c); y += 44
                 y += 26
@@ -78,21 +79,25 @@ shot('windows', A3, ['a3'], y=.27, tail=.45, over=[(big('w3', 'Same window.'), .
 shot('three', 0, ['a4'], y=.27, tail=.45, over=[(big('w4', 'Your room is wallpaper.'), .5, 99)], game=0)
 shot('windows', .4, ['a5'], y=.27, tail=.45, over=[(big('w5', 'The room is the best part.'), 1.0, 99)], game=0)
 b = at('living', 'TURN'); pre = max(3.4, dur('b1') + dur('b2') + 1.7)
-shot('living', b - pre, ['b1', ('b2', pre - dur('b2') - .35), ('b3', pre + .5)], least=pre + 5.0, y=.243, y2=.163, pt=pre + .8, over=[(title('title', False), .1, dur('b1') + .5), (pinch(), pre - .3, 1.6)])
+shot('living', b - pre, ['b1', ('b2', pre - dur('b2') - .35), ('b3', pre + .5)], least=pre + 5.0, y=.222, over=[(title('title', False), .1, dur('b1') + .5), (pinch(), pre - .3, 1.6)])
 c1 = at('living', 'TURN', 1); c2 = at('living', 'TURN', 2); pre = dur('c1') + .5
-shot('living', c1 - min(pre, 5.0), ['c1', 'c2'], least=min(pre, 5.0) + (c2 - c1) + 3.4, y=.243, y2=.163, pt=min(pre, 5.0) + .8, over=[(pinch(), min(pre, 5.0) - .3, 1.4), (pinch(), min(pre, 5.0) + c2 - c1 - .3, 1.4)])
+shot('living', c1 - min(pre, 5.0), ['c1', 'c2'], least=min(pre, 5.0) + (c2 - c1) + 3.4, y=.222, over=[(pinch(), min(pre, 5.0) - .3, 1.4), (pinch(), min(pre, 5.0) + c2 - c1 - .3, 1.4)])
 d1 = at('bedroom', 'LEVEL', 1)
-shot('bedroom', d1 + .3, ['d1', 'd2'], least=at('bedroom', 'HOME', 1) - d1 + 1.6, y=.243, y2=.163, pt=at('bedroom', 'TURN', 2) - d1 - .1)
+shot('bedroom', d1 + .3, ['d1', ('d2', at('bedroom', 'XRAY') - d1 - .5)], least=at('bedroom', 'HOME', 1) - d1 + 1.6, y=.222)
 e1 = at('bedroom', 'POURED') - 1.9
-shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.25, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
+shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
 v = dur('f1')
 term = [(0, '$ pico-cli app launch com.downside.game\n$ python3 game/prove.py', BONE), (v * .45, 'PASS  livingroom_day\n      5 puzzles in a row solved, 0 failed', GREEN), (v * .60, 'PASS  bedroom_day\n      5 puzzles in a row solved, 0 failed', GREEN), (v * .75, 'PASS  real gaze and pinch solves level 1', GREEN), (v * .88, 'PASS  a marble in the cup without\n      the ring is told why', GREEN)]
-shot('', 0, ['f1'], stills=(terminal('ta', term, 'The agent plays its own game'), [t for t, *_ in term], 'bedroom', at('bedroom', 'LEVEL', 0), 3.0), game=0)
+shot('', 0, ['f1'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'Its own run, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
 v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .74, '$ python3 game/prove.py', BONE), (v * .84, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
-shot('', 0, ['f2'], stills=(terminal('tb', fix, 'It broke this, then caught it'), [t for t, *_ in fix], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
+# Beside it: the bedroom as it was with no rings, filmed that day, then with the ring back.
+swap, ends = v * .84 + .1, v + .8; b0 = at('bedroom', 'TURN', 1) - .9
+run(['ffmpeg', '-v', 'error', '-y', '-ss', '10.9', '-t', '13.4', '-i', 'takes/ringless.mp4', '-ss', f'{b0:.3f}', '-t', f'{ends - swap + 1:.3f}', '-i', 'takes/bedroom.mp4', '-filter_complex',
+     f'[0:v]setpts=(PTS-STARTPTS)*{swap / 13.4:.4f},fps={FPS},scale={SIDE}:{SIDE},setsar=1,trim=0:{swap:.3f}[a];[1:v]setpts=PTS-STARTPTS,fps={FPS},scale={SIDE}:{SIDE},setsar=1[b];[a][b]concat=n=2[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', 'takes/_bug.mp4'])
+shot('', 0, ['f2'], stills=(terminal('tb', fix, 'It broke this, then caught it', lambda n: 'After: the ring is back' if n == len(fix) else 'Before: no rings'), [t for t, *_ in fix], '_bug', 0, 1.0), game=0)
 k = at('dark', 'DARK')
-shot('dark', 1.0, ['g1'], y=.243, over=[(big('g', 'This is where I got stuck.', y=60, size=50), .8, 99)])
-shot('dark', k - .6, ['g2'], least=4.4, y=.243)
+shot('old', 12.0, ['g1'], y=0, speed=.5, over=[(big('g', 'The old version. This is where I got stuck.', y=60, size=46), .3, 99)], game=0)
+shot('dark', k - .6, ['g2'], least=4.4, y=.222, over=[(big('g2', 'Now.', y=60, size=46), .3, 99)])
 s = at('bedroom', 'SLOSH', 1) + 3.6
 shot('bedroom', s, ['h1'], least=3.0, lead=.5, y=.05, over=[(title('title2'), .2, 99), (credits(), .8, 99)], tail=2.6, speed=.55, fade=1.0)
 total = clock

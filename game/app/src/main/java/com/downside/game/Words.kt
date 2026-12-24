@@ -21,6 +21,8 @@ import kotlin.math.sin
 private const val W = 2000
 private const val H = 300
 private const val WIDE = 1.7f
+/** How far below the eyes the words sit, 1.5 m away. */
+const val WORDS_LOW = 0.50f
 
 /**
  * The few words in the game, drawn onto a plane of our own. A Compose panel is sometimes drawn before
@@ -69,7 +71,7 @@ class Words {
         val flat = Vector3(ahead.x, 0f, ahead.z)
         if (flat.length() < 0.2f) return
         val f = flat.normalize()
-        val goal = eye + f * 1.5f + Vector3(0f, -0.56f, 0f)
+        val goal = eye + f * 1.5f + Vector3(0f, -WORDS_LOW, 0f)
         val now = root.at
         val near = if (now == Vector3.ZERO) 1f else minOf(1f, dt * 3f)
         val yaw = atan2(-f.x, -f.z) / 2f

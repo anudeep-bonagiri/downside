@@ -330,3 +330,49 @@ class Trail(looks: Looks, parent: Entity) {
         beads.forEachIndexed { i, b -> path.getOrNull(i)?.let { b.put(it, scale = 1f - i / 42f) } ?: b.put(Vector3(0f, -50f, 0f)) }
     }
 }
+
+/** What the puzzle search sees: every fall it tried, the bad ones in red, then only the path it kept. */
+class XRay(private val parent: Entity) {
+    private class Line(val leg: Leg, val kept: Boolean, val body: Entity, val dot: Entity, val at: Float)
+
+    private val mesh = lathe(listOf(1f to 0f, 1f to 1f), 8)
+    private val ball = MeshResource.createSphere(0.035f)
+    private fun paint(r: Float, g: Float, b: Float) = UnlitMaterial.create().apply { setBaseColor(Color4(r, g, b, 1f)) }
+    private val fine = paint(0.93f, 0.88f, 0.80f)
+    private val bad = paint(1f, 0.16f, 0.10f)
+    private val best = paint(1f, 0.55f, 0.12f)
+    private val lines = ArrayList<Line>()
+    private var age = 99f
+
+    fun show(falls: List<Pair<Leg, Boolean>>, answer: List<Leg>) {
+        clear()
+        fun add(leg: Leg, look: UnlitMaterial, kept: Boolean, at: Float) {
+            val far = Vector3(0f, -50f, 0f)
+            lines.add(Line(leg, kept, ModelEntity(mesh, look).put(far).also(parent::addChild), ModelEntity(ball, look).put(far).also(parent::addChild), at))
+        }
+        falls.forEachIndexed { i, (leg, ok) -> add(leg, if (ok) fine else bad, false, i * 2.2f / falls.size) }
+        answer.forEachIndexed { i, leg -> add(leg, best, true, 3.4f + i * 0.45f) }
+        age = 0f
+    }
+
+    fun tick(dt: Float) {
+        if (lines.isEmpty()) return
+        age += dt
+        if (age > 6.2f) return clear()
+        for (l in lines) {
+            val grown = ((age - l.at) / 0.4f).coerceIn(0f, 1f)
+            val gone = if (l.kept) 0f else ((age - 3.3f) / 0.5f).coerceIn(0f, 1f)
+            val way = l.leg.to - l.leg.from
+            if (grown <= 0f || gone >= 1f) { l.body.put(Vector3(0f, -50f, 0f)); l.dot.put(Vector3(0f, -50f, 0f)); continue }
+            val w = (if (l.kept) 0.016f else 0.005f) * (1f - gone)
+            l.body.put(l.leg.from, upTo(way.normalize()))
+            l.body.components[TransformComponent::class.java]!!.scaleVector = Vector3(w, way.length() * grown, w)
+            l.dot.put(if (grown >= 1f) l.leg.to else Vector3(0f, -50f, 0f), scale = 1f - gone)
+        }
+    }
+
+    private fun clear() {
+        lines.forEach { it.body.destroy(); it.dot.destroy() }
+        lines.clear()
+    }
+}

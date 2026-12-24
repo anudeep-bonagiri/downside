@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Film a take: play the real game in the emulator with its own gaze and pinch input.
-film.py ROOM NAME LEVELS [--tin]   ->  video/takes/NAME.mp4 and NAME.log (every event and sound, with its time)"""
+film.py ROOM NAME LEVELS [--tin] [--xray]   ->  video/takes/NAME.mp4 and NAME.log (every event and sound, with its time)"""
 import os, re, subprocess, sys, time
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 A = [os.path.expanduser('~/Library/Android/sdk/platform-tools/adb'), '-s', 'emulator-5554']; APP = 'com.downside.game'
@@ -31,11 +31,12 @@ def aim(to, down):
 room, name, levels = sys.argv[1], sys.argv[2], int(sys.argv[3]); tin = '--tin' in sys.argv
 adb('shell', 'am', 'force-stop', APP); pico('emulator', 'config', 'set', 'background', room); time.sleep(2.5); adb('logcat', '-c'); pico('app', 'launch', APP)
 assert until('READY', 25), 'no room'
-tap(FLOOR); secs = 14 * levels + (26 if tin else 0)
+tap(FLOOR); secs = 14 * levels + (26 if tin else 0) + (7 if '--xray' in sys.argv else 0)
 rec = subprocess.Popen(['pico-cli', 'capture', 'record', '--out', f'takes/{name}.mp4', '-t', str(secs), '--replace'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for n in range(1, levels + 1):
     l = until(f'LEVEL {n} ', 20); assert l, f'no level {n}'
     time.sleep(3.2 if n < 3 else 2.4)
+    if '--xray' in sys.argv and n == 2: adb('shell', 'am', 'broadcast', '-a', 'com.downside.PINCH', '--ez', 'reveal', 'true'); time.sleep(6.6)
     ways, stops = V(l.split('answer', 1)[1].split('via')[0]), V(l.split('via', 1)[1])
     for k, (d, to) in enumerate(zip(ways, stops)):
         pinch(aim(to, d)); print(n, k + 1, until(f'TURN {k + 1} ', 3), flush=True); time.sleep(2.3 if k + 1 < len(ways) else .5)

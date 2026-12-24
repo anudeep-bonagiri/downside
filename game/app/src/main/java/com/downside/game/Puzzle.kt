@@ -92,6 +92,26 @@ class Puzzles(private val room: Room) {
         return edge
     }
 
+    /** Every fall the search tries from one place, and whether the marble would land cleanly. For the x-ray view. */
+    fun falls(from: Vector3, down: Vector3, ways: List<Vector3>, turns: Int = 2): List<Pair<Leg, Boolean>> {
+        val out = ArrayList<Pair<Leg, Boolean>>()
+        var edge = listOf(from to down)
+        repeat(turns) {
+            val next = ArrayList<Pair<Vector3, Vector3>>()
+            for ((p, was) in edge) for (d in ways) {
+                if (abs(Vector3.dot(d, was)) > 0.95f) continue
+                val up = p - was * 0.004f
+                val to = fall(up, d)
+                val end = to ?: up + d * ((room.sweep(up, d) ?: continue))
+                if ((end - p).length() < 0.4f) continue
+                out.add(Leg(p, end, d) to (to != null))
+                if (to != null) next.add(to to d)
+            }
+            edge = next
+        }
+        return out
+    }
+
     /** For the log when a room gives nothing: what the falls look like from here. */
     fun why(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>): String {
         val s = starts(eye, ahead, down)
@@ -126,7 +146,7 @@ class Puzzles(private val room: Room) {
     suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -99f
-        val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, 0.56f, 0f)).normalize()
+        val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, WORDS_LOW, 0f)).normalize()
         for (let in starts(eye, ahead, down)) {
             yield()
             val from = fall(let, down) ?: continue
