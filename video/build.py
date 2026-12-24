@@ -113,9 +113,11 @@ e1 = at('bedroom', 'POURED') - 1.9
 shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
 v = dur('f1') + GAP + dur('f1b')
 q = dur('f1') + GAP
-term = [(0, 'Puzzle.kt\n+ val ball = room.sweep(p, d) ?: return null', GREEN), (dur('f1') * .42, '$ pico-cli app launch com.downside.game', BONE), (q + .1, '$ pico-cli emulator input tap\n    --source eye_hand --x .737 --y .219', BONE), (q + 1.6, '$ adb logcat -s DOWNSIDE\nTURN 1 to ceiling\nREST (1.32,3.10,-3.32)\nplan (1.32,3.10,-3.31)  off by 0.004 m', EMBER),
-        (q + 4.2, '$ python3 game/prove.py\nPASS  living room, 5 in a row, within 7.6 cm\nPASS  bedroom, 5 in a row, within 7.6 cm', GREEN)]
-shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'The agent playing, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
+# Real speed: the agent's own pinches in the picture land on the commands and the log beside it.
+t1, t2 = at('living', 'TURN', 1), at('living', 'TURN', 2); hit = q + 1.5
+term = [(0, 'Puzzle.kt\n+ val ball = room.sweep(p, d) ?: return null', GREEN), (dur('f1') * .42, '$ pico-cli app launch com.downside.game', BONE), (q + .1, '$ pico-cli capture screenshot', BONE), (hit - .5, '$ pico-cli emulator input tap\n    --source eye_hand --x .252 --y .219', BONE), (hit + .3, '$ adb logcat -s DOWNSIDE\nTURN 1 at (-1.36,3.19,-3.43)', EMBER),
+        (hit + t2 - t1 + .1, 'marble (-1.32,3.10,-3.32)\nplan   (-1.32,3.10,-3.31)   1 cm off', EMBER)]
+shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'The agent playing'), [t for t, *_ in term], 'living', t1 - hit, 1.0), game=0)
 # The bug hunt: the marble's path as the game logged it, seen from the side, before and after the fix.
 def path(log):
     """(seconds, distance to the far wall, height) after the second turn, from a saved log."""
@@ -124,15 +126,16 @@ def path(log):
     for r in rows:
         if m := re.match(r'AT ([\d.]+) \(([-\d.]+),([-\d.]+),([-\d.]+)\)', r): out.append((float(m[1]), float(m[4]), float(m[3])))
     return [(t - out[0][0], z, y) for t, z, y in out if t - out[0][0] <= 1.6]
-def replay(name, log, hold, long, colour, note):
-    pts = path(log); S = SIDE; X = lambda z: int(90 + (z + 4.22) / 1.75 * 660); Y = lambda y: int(120 + (3.19 - y) / 2.35 * 660)
+def replay(name, runs, long):
+    """runs: (log, second it starts, colour, words at the end, how fast). A later run takes over the picture."""
+    runs = [(path(l), *rest) for l, *rest in runs]; S = SIDE; X = lambda z: int(90 + (z + 4.22) / 1.75 * 660); Y = lambda y: int(120 + (3.19 - y) / 2.35 * 660)
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{S}x{S}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', f'takes/{name}.mp4'], stdin=subprocess.PIPE)
     for n in range(int((long + 1) * FPS)):
-        t = max(0, n / FPS - hold); im = Image.new('RGB', (S, S), (24, 20, 17)); d = ImageDraw.Draw(im)
+        pts, hold, colour, note, fast = [x for x in runs if x[1] <= n / FPS or x is runs[0]][-1]; t = max(0, n / FPS - hold) * fast; im = Image.new('RGB', (S, S), (24, 20, 17)); d = ImageDraw.Draw(im)
         d.line((X(-4.22), Y(3.19), X(-2.5), Y(3.19)), fill=BONE, width=6); d.line((X(-4.22), Y(3.19), X(-4.22), Y(.95)), fill=BONE, width=6)
         d.text((X(-3.0), Y(3.19) - 46), 'ceiling', font=F(28), fill=DIM); d.text((X(-4.22) + 16, Y(.95) - 30), 'wall', font=F(28), fill=DIM)
         for j in range(0, 20, 2): a, b = (-3.32 - .81 * j / 20, -3.32 - .81 * (j + 1) / 20); d.line((X(a), Y(3.10), X(b), Y(3.10)), fill=DIM, width=4)
-        d.ellipse((X(-4.13) - 40, Y(3.10) - 40, X(-4.13) + 40, Y(3.10) + 40), outline=EMBER, width=5); d.text((X(-4.22), Y(3.19) - 62), 'where it should land', font=F(28), fill=EMBER)
+        d.ellipse((X(-4.13) - 94, Y(3.10) - 70, X(-4.13) + 94, Y(3.10) + 70), outline=EMBER, width=5); d.text((X(-4.13) + 108, Y(3.10) + 26), 'the cup catches within 25 cm', font=F(28), fill=EMBER)
         seen = [(z, y) for s, z, y in pts if s <= t]; nxt = next(((s, z, y) for s, z, y in pts if s > t), None)
         if nxt and seen:
             s0 = max(s for s, *_ in pts if s <= t); u = (t - s0) / (nxt[0] - s0); z, y = seen[-1]; seen.append((z + (nxt[1] - z) * u, y + (nxt[2] - y) * u))
@@ -142,12 +145,12 @@ def replay(name, log, hold, long, colour, note):
         if not nxt: d.text((S / 2 + 60, 640), note, font=F(44, True), fill=colour, anchor='ma')
         p.stdin.write(im.tobytes())
     p.stdin.close(); p.wait()
-side = lambda n: "Side view, drawn from the game's log"
+side = lambda n: "Side view, drawn from the game's log, slowed"
 v = dur('f3'); hunt = [(0, '$ python3 game/prove.py', BONE), (v * .08, 'FAIL  livingroom_day\n      4 solved, 1 failed\n      frame rate dipped to 26', RED), (v * .34, 'replay, nothing else running\n      3 runs, 0 failed', BONE), (v * .50, 'replay, machine under load\n      bug is back', RED), (v * .64, 'log position, speed, frame time\n      a slow stretch: marble leaves its path\n      rests 1.854 m from plan', EMBER)]
-replay('_thrown', 'trace-before.txt', v * .64, v + 1, RED, '1.85 m off')
+replay('_thrown', [('trace-before.txt', v * .64, RED, '1.85 m off', .5)], v + 1)
 shot('', 0, ['f3'], stills=(terminal('tc', hunt, 'It retraced its steps', side), [t for t, *_ in hunt], '_thrown', 0, 1.0), game=0)
-v = dur('f4'); cure = [(0, 'cup pull, critically damped\n  a = 14 x - 7.5 v', BONE), (v * .22, 'at 3x speed the damping was scaled by 9,\nnot by 3:  67.5 per second\n  unstable when 67.5 dt > 2\n  so any frame over 30 ms', RED), (v * .56, 'Game.kt\n- pull = flat * 14 - side * 7.5\n+ damp = min(7.5 * t, 0.5 / dt)\n+ pull = ease * min(1, most / |ease|)', BONE), (v * .78, 'replay, frame rate down to 16\n      0 failed', GREEN), (v * .90, '$ python3 game/prove.py\nPASS  all four checks', GREEN)]
-replay('_landed', 'trace-after.txt', v * .60, v + 1, GREEN, 'in the cup')
+v = dur('f4'); cure = [(0, 'cup pull:  a = 14 x - 7.5 v', BONE), (v * .20, 'tests play at 3x speed, players at 1x\nat 3x the damping was scaled by 9, not 3\nunstable when 67.5 dt > 2: frames over 30 ms', RED), (v * .58, 'Game.kt\n- pull = flat * 14 - side * 7.5\n+ damp = min(7.5 * t, 0.5 / dt)\n+ pull = ease * min(1, most / |ease|)', BONE), (v * .76, 'replay, down to 16 frames a second: 0 failed', GREEN), (v * .87, '$ python3 game/prove.py\nPASS  living room, 5 in a row, within 7.6 cm\nPASS  bedroom, 5 in a row, within 7.6 cm', GREEN)]
+replay('_landed', [('trace-before.txt', v * .30, RED, '1.85 m off', .45), ('trace-after.txt', v * .62, GREEN, 'in the cup', .45)], v + 1)
 shot('', 0, ['f4'], stills=(terminal('td', cure, 'Then it fixed the cause', side), [t for t, *_ in cure], '_landed', 0, 1.0), game=0)
 k = at('dark', 'DARK')
 shot('old', 12.0, ['g0', 'g1'], y=0, speed=.5, over=[(big('g', 'Old version: the cup already glows', y=330, size=46), .3, dur('g0') + .2), (big('gq', 'My note: "you first don\'t know to hit the rings"', y=330, size=46), dur('g0') + .5, 99)], game=0)
