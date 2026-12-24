@@ -1,0 +1,23 @@
+LEVEL 3 best 2 rings 1 let go (-1.32,1.55,-3.30) rests (-1.32,0.24,-3.31) cup (-1.32,3.10,-4.13) answer (-0.00,1.00,0.00), (-0.00,-0.00,-1.00) via (-1.32,3.10,-3.31), (-1.32,3.10,-4.13) found in 280 ms
+LAND (-1.32,0.24,-3.31) hit 8.02 m/s
+TURN 1 to (-0.00,1.00,0.00) at (-1.32,3.19,-3.31) marble (-1.32,0.24,-3.32)
+AT 0.55 (-1.32,0.24,-3.32) step 0.083 fast 0.00 landed false turning true still 0.00 damp 0.1 flips 3
+AT 1.00 (-1.32,0.45,-3.32) step 0.017 fast 0.39 landed false turning true still 0.00 damp 0.1 flips 3
+AT 1.55 (-1.32,1.03,-3.32) step 0.017 fast 1.72 landed false turning true still 0.00 damp 0.1 flips 3
+RING 1 of 1
+AT 2.05 (-1.32,2.12,-3.32) step 0.100 fast 2.14 landed false turning true still 0.00 damp 0.1 flips 3
+LAND (-1.32,3.10,-3.32) hit 12.16 m/s
+AT 2.75 (-1.32,3.00,-3.32) step 0.083 fast 1.20 landed true turning false still 0.00 damp 10.5 flips 3
+AT 3.05 (-1.32,3.05,-3.32) step 0.100 fast 0.39 landed true turning false still 0.00 damp 10.5 flips 3
+AT 3.60 (-1.32,3.10,-3.32) step 0.033 fast 0.01 landed true turning false still 0.20 damp 180.0 flips 3
+REST (-1.32,3.10,-3.32) planned (-1.32,3.10,-3.31) off 0.005 gap 0.000
+TURN 2 to (-0.00,-0.00,-1.00) at (-1.32,3.10,-4.22) marble (-1.32,3.10,-3.32)
+AT 0.65 (-1.32,3.10,-3.40) step 0.083 fast 0.00 landed false turning true still 0.00 damp 0.1 flips 2
+AT 1.00 (-1.32,3.10,-3.64) step 0.017 fast 0.44 landed false turning true still 0.00 damp 0.1 flips 2
+AT 1.05 (-1.32,3.10,-3.70) step 0.017 fast 0.80 landed false turning true still 0.00 damp 0.1 flips 2
+LAND (-1.32,3.06,-4.13) hit 6.47 m/s
+AT 1.55 (-1.32,3.01,-4.09) step 0.050 fast 1.06 landed true turning true still 0.00 damp 10.5 flips 2
+HOME level 3 used 2 best 2
+AT 2.20 (-1.32,2.95,-4.13) step 0.100 fast 0.21 landed true turning true still 0.00 damp 10.5 flips 2
+AT 2.60 (-1.32,2.95,-4.13) step 0.033 fast 0.03 landed true turning false still 0.00 damp 10.5 flips 2
+AT 3.05 (-1.32,2.95,-4.13) step 0.017 fast 0.00 landed true turning false still 0.00 damp 10.5 flips 2

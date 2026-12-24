@@ -41,7 +41,7 @@ def title(name, sub=True):
 def credits():
     def d(p, im):
         soft(im, (60, 850, 1860, 1050), 200); p = ImageDraw.Draw(im)
-        p.text((W / 2, 890), 'Kotlin and PICO Spatial SDK 6.3.4.  Built with Claude Code, pico-cli and PICO Spatial Editor.', font=F(34), fill=BONE, anchor='ma')
+        p.text((W / 2, 890), 'Kotlin and PICO Spatial SDK 6.3.4.  Agent: Claude Code with pico-cli and PICO Spatial Editor.', font=F(34), fill=BONE, anchor='ma')
         p.text((W / 2, 946), 'All play captured in PICO Emulator 6.3.1. Game sounds laid in from its log. Terminal text shortened from real runs.', font=F(30), fill=DIM, anchor='ma')
     return sheet('credits', d)
 def pinch():
@@ -87,7 +87,7 @@ shot('bedroom', d1 + .3, ['d1', ('d2', at('bedroom', 'XRAY') - d1 - .5)], least=
 e1 = at('bedroom', 'POURED') - 1.9
 shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
 v = dur('f1')
-term = [(0, '$ pico-cli app launch com.downside.game\n$ python3 game/prove.py', BONE), (v * .45, 'PASS  livingroom_day\n      5 puzzles in a row solved, 0 failed', GREEN), (v * .60, 'PASS  bedroom_day\n      5 puzzles in a row solved, 0 failed', GREEN), (v * .75, 'PASS  real gaze and pinch solves level 1', GREEN), (v * .88, 'PASS  a marble in the cup without\n      the ring is told why', GREEN)]
+term = [(0, '$ pico-cli app launch com.downside.game\n$ python3 game/prove.py', BONE), (v * .50, 'PASS  livingroom_day\n      5 solved in a row, 0 failed\n      landings within 7.2 cm of plan', GREEN), (v * .66, 'PASS  bedroom_day\n      5 solved in a row, 0 failed\n      landings within 1.1 cm of plan', GREEN), (v * .80, 'PASS  real gaze and pinch\n      solves level 1', GREEN)]
 shot('', 0, ['f1'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'Its own run, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
 v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .74, '$ python3 game/prove.py', BONE), (v * .84, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
 # Beside it: the bedroom as it was with no rings, filmed that day, then with the ring back.
@@ -95,8 +95,41 @@ swap, ends = v * .84 + .1, v + .8; b0 = at('bedroom', 'TURN', 1) - .9
 run(['ffmpeg', '-v', 'error', '-y', '-ss', '10.9', '-t', '13.4', '-i', 'takes/ringless.mp4', '-ss', f'{b0:.3f}', '-t', f'{ends - swap + 1:.3f}', '-i', 'takes/bedroom.mp4', '-filter_complex',
      f'[0:v]setpts=(PTS-STARTPTS)*{swap / 13.4:.4f},fps={FPS},scale={SIDE}:{SIDE},setsar=1,trim=0:{swap:.3f}[a];[1:v]setpts=PTS-STARTPTS,fps={FPS},scale={SIDE}:{SIDE},setsar=1[b];[a][b]concat=n=2[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', 'takes/_bug.mp4'])
 shot('', 0, ['f2'], stills=(terminal('tb', fix, 'It broke this, then caught it', lambda n: 'After: the ring is back' if n == len(fix) else 'Before: no rings'), [t for t, *_ in fix], '_bug', 0, 1.0), game=0)
+# The bug hunt: the marble's path as the game logged it, seen from the side, before and after the fix.
+def path(log):
+    """(seconds, distance to the far wall, height) after the second turn, from a saved log."""
+    import re
+    rows = open(log).read().split('TURN 2 ')[1].splitlines()[1:]; out = []
+    for r in rows:
+        if m := re.match(r'AT ([\d.]+) \(([-\d.]+),([-\d.]+),([-\d.]+)\)', r): out.append((float(m[1]), float(m[4]), float(m[3])))
+    return [(t - out[0][0], z, y) for t, z, y in out if t - out[0][0] <= 1.6]
+def replay(name, log, hold, long, colour, note):
+    pts = path(log); S = SIDE; X = lambda z: int(90 + (z + 4.22) / 1.75 * 660); Y = lambda y: int(120 + (3.19 - y) / 2.35 * 660)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{S}x{S}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', f'takes/{name}.mp4'], stdin=subprocess.PIPE)
+    for n in range(int((long + 1) * FPS)):
+        t = max(0, n / FPS - hold); im = Image.new('RGB', (S, S), (24, 20, 17)); d = ImageDraw.Draw(im)
+        d.line((X(-4.22), Y(3.19), X(-2.5), Y(3.19)), fill=BONE, width=6); d.line((X(-4.22), Y(3.19), X(-4.22), Y(.95)), fill=BONE, width=6)
+        d.text((X(-3.0), Y(3.19) - 46), 'ceiling', font=F(28), fill=DIM); d.text((X(-4.22) + 16, Y(.95) - 30), 'wall', font=F(28), fill=DIM)
+        for j in range(0, 20, 2): a, b = (-3.32 - .81 * j / 20, -3.32 - .81 * (j + 1) / 20); d.line((X(a), Y(3.10), X(b), Y(3.10)), fill=DIM, width=4)
+        d.ellipse((X(-4.13) - 40, Y(3.10) - 40, X(-4.13) + 40, Y(3.10) + 40), outline=EMBER, width=5); d.text((X(-4.22), Y(3.19) - 62), 'where it should land', font=F(28), fill=EMBER)
+        seen = [(z, y) for s, z, y in pts if s <= t]; nxt = next(((s, z, y) for s, z, y in pts if s > t), None)
+        if nxt and seen:
+            s0 = max(s for s, *_ in pts if s <= t); u = (t - s0) / (nxt[0] - s0); z, y = seen[-1]; seen.append((z + (nxt[1] - z) * u, y + (nxt[2] - y) * u))
+        q = [(X(z), Y(y)) for z, y in seen] or [(X(pts[0][1]), Y(pts[0][2]))]
+        if len(q) > 1: d.line(q, fill=colour, width=7, joint='curve')
+        d.ellipse((q[-1][0] - 24, q[-1][1] - 24, q[-1][0] + 24, q[-1][1] + 24), fill=colour)
+        if not nxt: d.text((S / 2 + 60, 640), note, font=F(44, True), fill=colour, anchor='ma')
+        p.stdin.write(im.tobytes())
+    p.stdin.close(); p.wait()
+side = lambda n: "Side view, drawn from the game's log"
+v = dur('f3'); hunt = [(0, '$ python3 game/prove.py', BONE), (v * .08, 'FAIL  livingroom_day\n      4 solved, 1 failed', RED), (v * .34, 'replay, nothing else running\n      3 runs, 0 failed', BONE), (v * .50, 'replay, machine under load\n      bug is back', RED), (v * .64, 'log position, speed, frame time\n      frame 100 ms: marble leaves its path\n      rests 1.854 m from plan', EMBER)]
+replay('_thrown', 'trace-before.txt', v * .64, v + 1, RED, '1.85 m off')
+shot('', 0, ['f3'], stills=(terminal('tc', hunt, 'It retraced its steps', side), [t for t, *_ in hunt], '_thrown', 0, 1.0), game=0)
+v = dur('f4'); cure = [(0, 'cause\n  damping grew with the square of test speed,\n  so one long frame overshot', BONE), (v * .55, '$ edit Game.kt\n  scale damping right, soften on long frames', BONE), (v * .72, 'replay, down to 16 frames a second\n      0 failed', GREEN), (v * .88, '$ python3 game/prove.py\nPASS  all four checks', GREEN)]
+replay('_landed', 'trace-after.txt', v * .60, v + 1, GREEN, 'in the cup')
+shot('', 0, ['f4'], stills=(terminal('td', cure, 'Then it fixed the cause', side), [t for t, *_ in cure], '_landed', 0, 1.0), game=0)
 k = at('dark', 'DARK')
-shot('old', 12.0, ['g1'], y=0, speed=.5, over=[(big('g', 'The old version. This is where I got stuck.', y=60, size=46), .3, 99)], game=0)
+shot('old', 12.0, ['g0', 'g1'], y=0, speed=.5, over=[(big('g', 'The old version. This is where I got stuck.', y=60, size=46), .3, 99)], game=0)
 shot('dark', k - .6, ['g2'], least=4.4, y=.222, over=[(big('g2', 'Now.', y=60, size=46), .3, 99)])
 s = at('bedroom', 'SLOSH', 1) + 3.6
 shot('bedroom', s, ['h1'], least=3.0, lead=.5, y=.05, over=[(title('title2'), .2, 99), (credits(), .8, 99)], tail=2.6, speed=.55, fade=1.0)

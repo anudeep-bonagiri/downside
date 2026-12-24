@@ -1,75 +1,87 @@
 1
-00:00:00,150 --> 00:00:02,924
+00:00:00,150 --> 00:00:02,574
 This is a flat window, hanging in a living room.
 
 2
-00:00:03,516 --> 00:00:04,710
-Now it's a bedroom.
+00:00:03,183 --> 00:00:04,506
+Now it's in a bedroom.
 
 3
-00:00:05,316 --> 00:00:08,314
-Now it's a museum. The window didn't even notice.
+00:00:05,116 --> 00:00:09,420
+And now it's in a museum. The window didn't even notice.
 
 4
-00:00:08,916 --> 00:00:12,816
-That's how a lot of headset apps treat your room. It's just wallpaper.
+00:00:10,016 --> 00:00:15,846
+That's how a lot of headset apps treat your room. It's just a wallpaper that's in the back.
 
 5
-00:00:13,416 --> 00:00:16,452
+00:00:16,449 --> 00:00:20,280
 But your room is the one thing a headset has that a phone doesn't.
 
 6
-00:00:17,050 --> 00:00:18,585
+00:00:20,883 --> 00:00:22,922
 So I made the room the game.
 
 7
-00:00:19,785 --> 00:00:21,623
+00:00:24,123 --> 00:00:25,736
 Look at the ceiling, and pinch.
 
 8
-00:00:22,473 --> 00:00:24,004
+00:00:26,586 --> 00:00:27,660
 Now the ceiling is the floor.
 
 9
-00:00:27,116 --> 00:00:30,144
-Next one, the cup is dark. The ring lights it.
+00:00:31,250 --> 00:00:34,764
+Next one, the cup is dark, and the ring lights it.
 
 10
-00:00:30,424 --> 00:00:33,756
-So the order matters. Ceiling first, then the wall.
+00:00:35,044 --> 00:00:38,557
+So the order matters. Ceiling first, and then the wall.
 
 11
-00:00:37,250 --> 00:00:39,952
+00:00:41,883 --> 00:00:44,978
 Change the room now, and you get a different puzzle.
 
 12
-00:00:40,232 --> 00:00:47,807
+00:00:45,258 --> 00:00:57,110
 The game tests where the marble would land off each wall it scanned. Red ones miss, so they're out. And it keeps one path it knows works.
 
 13
-00:00:56,883 --> 00:00:59,375
-Solve three, and you get fifty marbles.
+00:01:01,516 --> 00:01:04,084
+Solve the third one, and you get fifty marbles.
 
 14
-00:01:02,133 --> 00:01:04,504
-No goal here. Just tip the room over.
+00:01:06,766 --> 00:01:10,146
+There's no goal here. Just tip the room over.
 
 15
-00:01:13,416 --> 00:01:21,955
-I built this with Claude Code and PICO's command line tool. It writes the code, opens the emulator, plays the game, and checks where the marble lands.
+00:01:18,050 --> 00:01:30,633
+I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line. It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
 
 16
-00:01:22,350 --> 00:01:30,567
-When we made the marble bigger, the rings disappeared from the bedroom. It noticed, wrote a test for it, failed its own test, and then fixed it.
+00:01:31,050 --> 00:01:38,922
+When the marble got bigger, the rings disappeared from one room. So the agent added a check, watched it fail, and fixed the puzzle search.
 
 17
-00:01:30,983 --> 00:01:37,683
-But it can't tell when something's confusing. I played it, and missed that the ring came first. The cup was already glowing.
+00:01:39,316 --> 00:01:49,520
+Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
 
 18
-00:01:38,083 --> 00:01:42,398
-So now the cup stays dark, and if you skip the ring, it tells you why.
+00:01:49,916 --> 00:01:59,213
+The cause was the pull that eases the marble into the cup. It went unstable when a frame ran long. The agent fixed the math, then tested it again on even slower frames.
 
 19
-00:01:43,133 --> 00:01:45,176
+00:01:59,616 --> 00:02:01,810
+But it can't tell when something's confusing.
+
+20
+00:02:02,090 --> 00:02:06,720
+I played it, and missed that the ring came first. The cup was already glowing.
+
+21
+00:02:07,116 --> 00:02:11,978
+So now the cup stays dark, and if you skip the ring, it tells you why.
+
+22
+00:02:12,733 --> 00:02:17,274
 Downside. Your room is the game.

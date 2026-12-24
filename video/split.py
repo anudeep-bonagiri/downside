@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut one long reading into the lines of lines.json.   split.py RECORDING
+"""Cut one long reading into the lines of lines.json.   split.py RECORDING [KEY ...]
 A line said twice: the last good one is used. Runs on this Mac, nothing is uploaded."""
 import json, os, re, subprocess, sys
 from difflib import SequenceMatcher
@@ -7,7 +7,7 @@ src = os.path.abspath(sys.argv[1]); os.chdir(os.path.dirname(os.path.abspath(__f
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 raw = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32)
-clean = lambda s: re.findall(r"[a-z0-9']+", s.lower().replace('fifty', '50').replace('three', '3'))
+clean = lambda s: re.findall(r"[a-z0-9']+", s.lower().replace('fifty', '50').replace('three', '3').replace('marvel', 'marble'))      # the speech model's usual slip
 # Pieces of 8 to 25 seconds, each cut in the middle of a pause, so no word falls on a seam.
 env = np.array([np.sqrt((raw[i:i + 800] ** 2).mean()) for i in range(0, len(raw) - 800, 800)]); quiet = env < max(np.percentile(env, 92) * .08, 1e-4)      # 20 a second
 seams, last = [0], 0
@@ -26,7 +26,7 @@ def pause(t):
     while i > 0 and i > t * 20 - 16 and not quiet[i]: i -= 1
     return (i + 1) / 20 if quiet[i] else t
 full = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout)
-lines = json.load(open('lines.json')); limit = len(words); cuts, spot = {}, {}
+lines = {k: v for k, v in json.load(open('lines.json')).items() if len(sys.argv) < 3 or k in sys.argv[2:]}; limit = len(words); cuts, spot = {}, {}
 for k in reversed(lines):
     want = clean(lines[k]); found = []
     for i in range(limit):
