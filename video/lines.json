@@ -9,6 +9,8 @@
  "c1": "Next one, the cup is dark, and the ring lights it.",
  "c2": "So the order matters. Ceiling first, and then the wall.",
  "d1": "Change the room now, and you get a different puzzle.",
+ "n1": "Furniture counts too. The obvious move is the right wall, but the bed's in the way.",
+ "n2": "The headset labels what it scans, so the game knows it's a bed, and tells you to go around.",
  "m1": "Here's how. The headset scans the room into a mesh. I cast 168 rays from your head, and group the hits by surface normal. Every big flat surface becomes a way to fall.",
  "m2": "Then it searches. From every landing, it sweeps a ball the size of the marble through the mesh. Red falls clip something, or have no flat spot to stop on. A breadth-first search keeps a path that takes exactly two turns.",
  "m3": "When you pinch, I change the gravity vector of the physics world. The marble uses continuous collision detection, so it doesn't slip through a wall between frames.",

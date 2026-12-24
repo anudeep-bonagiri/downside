@@ -567,6 +567,11 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             rings.filter { !it.taken }.forEach { it.call() }
             Log.i(TAG, "DARK cup reached with ${rings.count { !it.taken }} rings left")
         }
+        // The headset knows what it scanned, so a fall that goes wrong says what got in the way.
+        if (used > 0 && still > 0.3f && still - dt <= 0.3f && z.legs.none { (it.to - p).length() < 0.35f }) room.furniture(p, gravity.down)?.let {
+            say = "The $it is in the way. Go around"
+            Log.i(TAG, "BLOCKED by $it at ${p.s()}")
+        }
         val lost = (p - eye).length() > 14f
         if (used == 0 && still > 0.5f && (p - z.start).length() > 0.12f) {
             // It did not settle where the plan says. Quietly pick another puzzle.
@@ -607,6 +612,17 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Debug view for the video: the rays that found the flat faces, or the falls the search tried and the path it kept. */
     fun reveal(what: String) {
         if (what == "rescan") return room.rescan()
+        if (what == "inway") {
+            for (let in puzzles.starts(eye, ahead, gravity.down).take(40)) {
+                val from = puzzles.fall(let, gravity.down) ?: continue
+                val off = puzzles.loose(from, ways)
+                Log.i(TAG, "WAY from ${from.s()} " + ways.filter { abs(Vector3.dot(it, gravity.down)) < 0.5f }.joinToString(" ") { d ->
+                    val hit = room.cast(off, d)
+                    "| ${d.s()} ${room.name(hit?.entity)} %.2f clean ${puzzles.fall(off, d) != null}".format(hit?.distance ?: -1f)
+                })
+            }
+            return
+        }
         if (what.startsWith("/")) return room.dump(java.io.File(what)).also { Log.i(TAG, "DUMPED") }
         if (what == "throws") {
             // Test hook: throw the marble at the far corner of the ceiling again and again.

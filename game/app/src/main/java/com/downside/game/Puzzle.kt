@@ -183,6 +183,10 @@ class Puzzles(private val room: Room) {
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
                 score += hoops.size
+                // Best of all: the obvious move, straight at the cup's own wall, runs into the furniture.
+                if (turns > 1) room.cast(loose(from, ways), s.down)?.let { hit ->
+                    if (Vector3.dot(s.at - hit.position, s.down) > 0.5f && room.furniture(from, s.down) != null) score += 3f
+                }
                 // Nothing that matters may hide behind the words.
                 for (p in listOf(s.at, from)) if (Vector3.dot((p - eye).normalize(), words) > 0.955f) score -= 6f
                 // The very first fall should be the grandest: long, and right in front of the player.

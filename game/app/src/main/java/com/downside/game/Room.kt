@@ -44,6 +44,10 @@ import kotlinx.coroutines.withContext
 const val MARBLE_GROUP = 2u
 const val ROOM_GROUP = 4u
 
+private val FURNITURE = mapOf(
+    "BED" to "bed", "TABLE" to "table", "SOFA" to "sofa", "CHAIR" to "chair", "CABINET" to "cabinet", "PLANT" to "plant", "SCREEN" to "screen",
+    "LAMP" to "lamp", "CURTAIN" to "curtain", "WALL_ART" to "picture", "REFRIGERATOR" to "fridge", "WASHING_MACHINE" to "washing machine")
+
 /** The real room: one entity per scanned piece, all drawn with the same look and all solid. */
 /** The room is drawn first, then the words over it, however near a surface is. */
 val ORDER: DrawOrderGroup by lazy { DrawOrderGroup.create() }
@@ -113,6 +117,12 @@ class Room(private val look: Material, private val depth: Material, private val 
         pieces.clear()
         MeshTrackingManager.stop()
     }
+
+    /** The furniture a fall from [p] would run into first, in the player's words, or null if that is a wall or unknown. */
+    fun furniture(p: Vector3, dir: Vector3): String? = cast(p, dir)?.let { FURNITURE[name(it.entity)] }
+
+    /** What the headset thinks a scanned piece is: BED, TABLE, WALL and so on. */
+    fun name(piece: Entity?): String? = pieces.entries.firstOrNull { it.value == piece }?.let { scans[it.key]?.semantics?.firstOrNull()?.name }
 
     /** Test hook: every triangle in stage space, nine numbers each, for measuring outside the game. */
     fun dump(file: java.io.File) = file.bufferedWriter().use { out ->
