@@ -2,7 +2,7 @@
 
 Pinch any wall and it becomes the floor. A gravity puzzle played in the room you are sitting in, for PICO OS 6.
 
-![The bedroom wall has become the floor: rings spread across it, and the marble falls towards the cup](docs/img/turn.jpg)
+![Gravity turning over in a bedroom: a bright edge sweeps the wall and redraws its lines, with the marble in mid-fall](docs/img/turn.jpg)
 
 The lights go down. A glass marble is resting somewhere, and a small brass cup is stuck to a wall or the ceiling. Look at a surface and pinch. A thread of light runs to it, and that way becomes down.
 
@@ -10,7 +10,7 @@ Your first pinch also draws the room as a height map. Walls wear lines, one ever
 
 Drop it through the hoops and into the cup before you run out of turns. Every third puzzle, fifty marbles pour in and you can turn the room over as often as you like.
 
-![Fifty marbles showering through a bedroom](docs/img/pour.jpg)
+![Fifty glowing marbles resting on a bedroom wall, their colours falling on the curtains and shelves](docs/img/light.jpg)
 
 ## Every puzzle is made from your room
 

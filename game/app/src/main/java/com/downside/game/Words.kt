@@ -1,6 +1,7 @@
 package com.downside.game
 
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -17,20 +18,22 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val W = 1400
-private const val H = 220
-private const val WIDE = 1.15f
+private const val W = 2000
+private const val H = 300
+private const val WIDE = 1.7f
 
 /**
  * The few words in the game, drawn onto a plane of our own. A Compose panel is sometimes drawn before
  * the room and then punches a grey box through the night; this one always comes last.
  */
 class Words {
-    private val look = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply { setDepthWrite(false); setOpacity(0f) }
+    private val look = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply { setDepthWrite(false); setDepthTest(false); setOpacity(0f) }
     private val plane = ModelEntity(MeshResource.createPlane(WIDE, WIDE * H / W), look)
     val root = Entity().apply { setName("Words"); addChild(plane) }
-    private val big = pen(62f, 0xFFF5E6C7.toInt())
-    private val small = pen(46f, 0xFFFF9A4A.toInt())
+    private val big = pen(84f, 0xFFF5E6C7.toInt())
+    private val small = pen(60f, 0xFFFF9A4A.toInt())
+    /** A soft dark pool behind the words, so they read over any room. */
+    private val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x8C0A0806.toInt(); maskFilter = BlurMaskFilter(34f, BlurMaskFilter.Blur.NORMAL) }
     private var shown = "" to ""
     private var ink = 0f
 
@@ -52,8 +55,10 @@ class Words {
             shown = say to count
             val page = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
             Canvas(page).apply {
-                drawText(say, W / 2f, 82f, big)
-                drawText(count, W / 2f, 158f, small)
+                val wide = maxOf(big.measureText(say), small.measureText(count))
+                if (wide > 0f) drawRoundRect(W / 2f - wide / 2f - 60f, 45f, W / 2f + wide / 2f + 60f, if (count.isEmpty()) 160f else 245f, 58f, 58f, back)
+                drawText(say, W / 2f, 128f, big)
+                drawText(count, W / 2f, 212f, small)
             }
             look.setBaseColorTexture(TextureResource(page))
         }

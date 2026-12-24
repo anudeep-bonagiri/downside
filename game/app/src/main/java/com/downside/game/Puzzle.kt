@@ -123,7 +123,8 @@ class Puzzles(private val room: Room) {
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
     suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
-        var top = -1f
+        var top = -99f
+        val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, 0.56f, 0f)).normalize()
         for (let in starts(eye, ahead, down)) {
             yield()
             val from = fall(let, down) ?: continue
@@ -134,6 +135,8 @@ class Puzzles(private val room: Room) {
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
                 score += hoops.size
+                // Nothing that matters may hide behind the words.
+                for (p in listOf(s.at, from)) if (Vector3.dot((p - eye).normalize(), words) > 0.955f) score -= 6f
                 // The very first fall should be the grandest: long, and right in front of the player.
                 if (avoid.isEmpty()) score += 1.2f * minOf(3f, (s.at - from).length()) + 14f * (Vector3.dot((s.at - eye).normalize(), ahead) + Vector3.dot((from - eye).normalize(), ahead) - 1.8f)
                 // Not the same puzzle again: a new cup matters most, then a new start, then a new first move.

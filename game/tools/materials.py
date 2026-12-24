@@ -85,6 +85,7 @@ class N:
     __rmul__ = __mul__
     def __truediv__(s, o): return s._op('divide', o)
     def __neg__(s): return s * -1.0
+    def __rtruediv__(s, o): return s.m.node('ND_divide_float', 'float', in1=o, in2=s)
 
 
 def f1(op, x, **k): return x.m.node(f'ND_{op}_{x.kind}', x.kind, **{'in': x}, **k)
@@ -109,6 +110,9 @@ def mix(a, b, t): return t.m.node('ND_mix_float', 'float', bg=a, fg=b, mix=t)
 def mixc(a, b, t): return t.m.node('ND_mix_color3', 'color3', bg=a, fg=b, mix=t)
 def position(m, space='world'): return m.node('ND_position_vector3', 'vector3', space=space)
 def normal(m, space='world'): return m.node('ND_normal_vector3', 'vector3', space=space)
+
+
+LAMPS = 15
 
 
 def contour():
@@ -148,9 +152,9 @@ def contour():
     # The lines are loudest near the marble and the cup, and step aside for the words.
     near = clamp(expf(dist(P, lamp) * -0.55) * lon + expf(dist(P, beacon) * -0.55) * bon)
     look = norm(P - eye)
-    offy = absv(dot(look - words, m.node('ND_combine3_vector3', 'vector3', in1=0.0, in2=1.0, in3=0.0)) + 0.028)
+    offy = absv(dot(look - words, m.node('ND_combine3_vector3', 'vector3', in1=0.0, in2=1.0, in3=0.0)) + 0.012)
     offx = mag((look - words) * m.node('ND_combine3_vector3', 'vector3', in1=1.0, in2=0.0, in3=1.0))
-    behind_words = (1.0 - smooth(offy, 0.065, 0.10)) * (1.0 - smooth(offx, 0.28, 0.42))
+    behind_words = (1.0 - smooth(offy, 0.085, 0.13)) * (1.0 - smooth(offx, 0.36, 0.54))
     # Home: a shell of light runs out from the cup and lights every line it crosses.
     jb = (dist(P, beacon) - joy) / 0.22
     shell = expf(jb * jb * -1.0) * joyon
@@ -168,7 +172,7 @@ def contour():
         glow = expf(maxf(h, 0.0) * -2.6) * mix(0.17, expf(away * -0.75) * 0.20 + 0.035, flat)
         gd = (absv(ddx(away)) + absv(ddy(away)) + 1e-6) / 0.4
         fr = absv(fract(away / 0.4 + 0.5) - 0.5)
-        rings = (1.0 - smooth(fr, gd * 0.5, gd * 1.6)) * (1.0 - smooth(gd, 0.2, 0.5)) * expf(away * -0.35) * 0.75 * flat * loud
+        rings = (1.0 - smooth(fr, gd * 0.5, gd * 1.6)) * (1.0 - smooth(gd, 0.2, 0.5)) * expf(away * -0.35) * 0.75 * flat * mix(0.45, 1.0, loud)
         return (glow + rings) * drawn
     floor = mix(embers(old, ho, dist(P, org0), oldink), embers(new, hn, d, newink), swept) * (1.0 - behind_words * 0.9)
     s1, s2 = (d - 0.15) / 0.006, (d - 0.24) / 0.004
@@ -179,20 +183,46 @@ def contour():
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
     a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.60 + trail * 0.10) * (1.0 - behind_words * 0.92) + floor + stamp + shell * 0.16 + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
-    n = normal(m)
+    n = norm(m.node('ND_crossproduct_vector3', 'vector3', in1=ddx(P), in2=ddy(P)))       # the true face, whatever the scan says
     def pool(at, reach, on):
         to = at - P
         r = mag(to) + 0.001
-        facing = clamp(dot(n, to / r) * 0.65 + 0.35)
+        facing = absv(dot(n, to / r)) * 0.7 + 0.3
         return facing * on / (1.0 + (r / reach) * (r / reach) * 2.0)
     light = clamp(pool(lamp, 0.95, lon) + pool(beacon, 0.75, bon))
-    dark = dusk * (1.0 - light * 0.9)
-    warm = light * 0.20 * ink
+    touch = smooth(dist(P, lamp), 0.066 * 0.95, 0.066 * 1.75) * 0.8 + 0.2      # a dark spot where glass meets wall
+    dark = 1.0 - (1.0 - dusk * (1.0 - light * 0.9)) * touch
+    warm = light * 0.20 * ink * touch
     under = 1.0 - (1.0 - dark) * (1.0 - warm)
     night = mixc((0.030, 0.014, 0.008), (0.006, 0.012, 0.022), smooth(H, 0.0, 1.6))   # low ground keeps some warmth
     base = mixc(night, (1.0, 0.50, 0.16), warm / (under + 0.001))
     rgb = mixc(base, col, a_line)
     return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=rgb, opacity=clamp(maxf(a_line, under))))
+
+
+def spill():
+    """The tin's light where it lands on the room: five colours, three marbles each. Its own layer, because the packer
+    drops any material of about 400 nodes without a word, and because it is only needed while the tin is out."""
+    m = Mat('Spill', blend='ADD', depth_write=False)
+    tin = [m.param(f'Tin{i}', 'vector3', (0, -50, 0)) for i in range(LAMPS)]
+    on = m.param('On', 'float', 0.0)
+    P = position(m)
+    n = norm(m.node('ND_crossproduct_vector3', 'vector3', in1=ddx(P), in2=ddy(P)))       # the true face, whatever the scan says
+    tints = ((1.0, 0.42, 0.07), (0.09, 0.32, 1.25), (1.2, 0.09, 0.05), (0.06, 0.80, 0.24), (0.42, 0.36, 0.27))
+    hue, touch = None, None
+    for c, tint in enumerate(tints):
+        f = None
+        for at in tin[c::5]:
+            to = at - P
+            r = mag(to) + 0.001
+            q = r / 0.24
+            one = clamp(1.0 / (1.0 + q * q) - 0.045) * (absv(dot(n, to / r)) * 0.75 + 0.25)
+            rim = smooth(r, 0.062 * 0.97, 0.062 * 1.6)       # a dark spot where glass meets wall
+            f = one if f is None else f + one
+            touch = rim if touch is None else touch * rim
+        k = m.node('ND_multiply_color3FA', 'color3', in1=tint, in2=f)
+        hue = k if hue is None else hue + k
+    return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=hue * (touch * on), opacity=1.0))
 
 
 def depth():
@@ -234,10 +264,13 @@ def halo():
     return m.text(m.node('ND__unlit_surfaceshader', 'surface', color=col * a, opacity=a))
 
 
-MATS = [contour, depth, marble, halo]
+MATS = [contour, spill, depth, marble, halo]
 HEAD = '#usda 1.0\n(\n    defaultPrim = "Root"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\ndef Xform "Root"\n{\n'
 if __name__ == '__main__':
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    text = HEAD + '\n\n'.join(f() for f in MATS) + '\n}\n'
+    parts = [f() for f in MATS]
+    for f, t in zip(MATS, parts):
+        assert t.count('def Shader') <= 366, f'{f.__name__} has {t.count("def Shader")} nodes: the packer would drop it silently'
+    text = HEAD + '\n\n'.join(parts) + '\n}\n'
     open(OUT, 'w').write(text)
     print('wrote', os.path.normpath(OUT), text.count('def Shader'), 'nodes')

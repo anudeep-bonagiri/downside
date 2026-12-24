@@ -272,7 +272,12 @@ class Dust(looks: Looks, parent: Entity) {
     private val motes = List(COUNT) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
     private var drift = Vector3.ZERO
 
-    fun tick(dt: Float, middle: Vector3, down: Vector3, on: Boolean) {
+    private var power = 0.75f
+
+    /** Loud while the room is turning, then it steps back. */
+    fun tick(dt: Float, middle: Vector3, down: Vector3, on: Boolean, loud: Float) {
+        power += ((0.16f + 0.62f * loud) - power) * minOf(1f, dt * 2f)
+        look.setParameter("Power", power)
         drift = drift + ((if (on) down * 0.55f else Vector3.ZERO) - drift) * minOf(1f, dt * 2.5f)
         val turn = upTo(down * -1f)
         motes.forEachIndexed { i, m ->

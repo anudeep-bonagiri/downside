@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pico.spatial.core.ecs.DrawOrderGroupComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelEntity
 import com.pico.spatial.core.ecs.PhysicsForceComponent
@@ -26,13 +27,17 @@ private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
 private const val POUR_EVERY = 3
 private const val POUR_COUNT = 50
 private const val FREE_TIME = 16f
-private const val DUSK = 0.84f
+/** How many of the tin light the room for real. The shader has a place for each. */
+private const val LAMPS = 15
+private const val DUSK = 0.74f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
     private val looks = Looks(bundle)
     private val contour = looks.shared("Contour")
-    val room = Room(contour, looks.shared("Depth"))
+    private val light = looks.shared("Spill")
+    private var shine = 0f
+    val room = Room(contour, looks.shared("Depth"), light)
     val gravity = Gravity(world, room, contour)
     val sound = Sound()
     private val puzzles = Puzzles(room)
@@ -43,7 +48,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val heroLook = looks.glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), HERO)
     private val tin by lazy { looks.tin(POUR_R) }
     private val glows by lazy { looks.glows() }
-    private val glowBall by lazy { MeshResource.createSphere(POUR_R * 3.2f).apply { toGlobal() } }
+    private val glowBall by lazy { MeshResource.createSphere(POUR_R * 2.4f).apply { toGlobal() } }
     private val thread = Thread(looks, world)
     private val sparks = Sparks(looks, world)
     private var loud = 1f
@@ -347,7 +352,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 }
                 cup.root.enabled = false
                 say = "Three done. Have the whole tin."
-                gravity.duskGoal = 0.94f
+                gravity.duskGoal = 0.90f
                 pouring = 0.01f
                 free = true
                 later(FREE_TIME) { next() }
@@ -357,7 +362,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
     /** One of the tin, carrying its own light. */
     private fun bright(i: Int, at: Vector3, push: Vector3 = Vector3.ZERO) =
-        marble(tin[i % tin.size], at, POUR_R, true, push).also { it.addChild(ModelEntity(glowBall, glows[i % glows.size])) }
+        marble(tin[i % tin.size], at, POUR_R, true, push).also { it.addChild(ModelEntity(glowBall, glows[i % glows.size]).apply { components.set(DrawOrderGroupComponent(ORDER, 3)) }) }
 
     /** The light starts low in front of the player, about where a hand rests. */
     private fun show(touch: Vector3) {
@@ -413,11 +418,18 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         rings.forEach { it.tick(dt) }
         quietFor -= dt
         pour(dt)
-        if (ways.isNotEmpty()) dust.tick(dt, eye + ahead * 2.4f, gravity.down, gravity.pulling && gravity.drawn)
+        if (ways.isNotEmpty()) dust.tick(dt, eye + ahead * 2.4f, gravity.down, gravity.pulling && gravity.drawn, loud)
         thread.tick(dt)
         sparks.tick(dt, gravity.down)
-        // Lines are for reading heights. While the tin is out nobody needs to, so they step back.
-        loud += ((if (free && !gravity.turning) 0.22f else 1f) - loud) * minOf(1f, dt * 2.5f)
+        // The lines speak while the room turns, then step back and leave the marble the stage.
+        val goal = if (gravity.turning) 1f else if (free) 0.15f else 0.40f
+        loud += (goal - loud) * minOf(1f, dt * (if (goal > loud) 6f else 1.4f))
+        shine += ((if (free) 1f else 0f) - shine) * minOf(1f, dt * 2f)
+        room.lit = spill.isNotEmpty()
+        if (room.lit) {
+            light.setParameter("On", shine)
+            for (i in 0 until LAMPS) light.setParameter("Tin$i", spill.getOrNull(i)?.at ?: Vector3(0f, -50f, 0f))
+        }
         contour.setParameter("Loud", loud)
         joy += dt
         contour.setParameter("Joy", joy * 3.2f)

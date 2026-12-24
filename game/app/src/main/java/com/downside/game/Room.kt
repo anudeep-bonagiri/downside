@@ -42,11 +42,20 @@ const val ROOM_GROUP = 4u
 /** The room is drawn first, then the words over it, however near a surface is. */
 val ORDER: DrawOrderGroup by lazy { DrawOrderGroup.create() }
 
-class Room(private val look: Material, private val depth: Material) {
+class Room(private val look: Material, private val depth: Material, private val light: Material) {
     val root = Entity().apply { setName("Room") }
     private val pieces = HashMap<UUID, Entity>()
     private val loading = HashMap<UUID, Job>()
+    private val lights = HashMap<UUID, Entity>()
     private var scope: CoroutineScope? = null
+
+    /** The layer the tin's light falls on. Off costs nothing. */
+    var lit = false
+        set(on) {
+            if (field == on) return
+            field = on
+            lights.values.forEach { it.enabled = on }
+        }
     private var subscription: Cancellable? = null
 
     val size
@@ -105,6 +114,7 @@ class Room(private val look: Material, private val depth: Material) {
                     }
                 piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth"); components.set(DrawOrderGroupComponent(ORDER, 0)) })
                 piece.components.set(DrawOrderGroupComponent(ORDER, 1))
+                lights[id] = ModelEntity(mesh, light).apply { setName("Light"); components.set(DrawOrderGroupComponent(ORDER, 2)); enabled = lit }.also(piece::addChild)
                 pieces.put(id, piece)?.destroy()
                 root.addChild(piece)
             }
