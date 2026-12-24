@@ -1181,8 +1181,8 @@ def Xform "Root"
         {
             uniform token info:id = "ND_smoothstep_float"
             float inputs:in.connect = </Root/Contour/n104_mix.outputs:out>
-            float inputs:low = 0.1
-            float inputs:high = 3.2
+            float inputs:low = 0.05
+            float inputs:high = 1.1
             float outputs:out
         }
 
@@ -1207,7 +1207,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n145_subtract.outputs:out>
-            float inputs:in2 = 0.028
+            float inputs:in2 = 0.02
             float outputs:out
         }
 
@@ -2336,7 +2336,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_multiply_float"
             float inputs:in1.connect = </Root/Contour/n149_exp.outputs:out>
-            float inputs:in2 = 0.75
+            float inputs:in2 = 0.6
             float outputs:out
         }
 

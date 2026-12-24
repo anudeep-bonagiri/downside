@@ -156,8 +156,8 @@ def contour():
     shell = expf(jb * jb * -1.0) * joyon
     L = L * (mix(0.42, 1.15, near) * loud + shell * 1.6) * (1.0 - behind_words)
     # Low ground is ember, high ground is bone, so "lower" reads without a legend.
-    col = mixc((1.0, 0.34, 0.06), (0.93, 0.88, 0.80), smooth(H, 0.1, 3.2))
-    q = (d - front) / 0.028
+    col = mixc((1.0, 0.34, 0.06), (0.93, 0.88, 0.80), smooth(H, 0.05, 1.1))
+    q = (d - front) / 0.020
     crest = expf(q * q * -1.0)                       # the bright edge of the sweep
     behind = front - d
     trail = expf(maxf(behind, 0.0) * -4.5) * smooth(behind, 0.0, 0.05)
@@ -177,7 +177,7 @@ def contour():
     b = dist(P, beacon)
     w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
-    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.75 + trail * 0.10) * (1.0 - behind_words * 0.92) + floor + stamp + shell * 0.16 + call * 0.8) * ink)
+    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.60 + trail * 0.10) * (1.0 - behind_words * 0.92) + floor + stamp + shell * 0.16 + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
     n = normal(m)
     def pool(at, reach, on):

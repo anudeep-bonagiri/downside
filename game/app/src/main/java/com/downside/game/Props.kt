@@ -202,6 +202,7 @@ class Hint(looks: Looks, parent: Entity) {
 class Thread(looks: Looks, parent: Entity) {
     private val look = looks.halo(Color3(1f, 0.78f, 0.45f), 0f)
     private val line = ModelEntity(lathe(listOf(0.35f to 0f, 1f to 0.5f, 1f to 0.96f, 0.05f to 1f), 10), look).put(Vector3(0f, -50f, 0f)).also(parent::addChild)
+    private val head = ModelEntity(MeshResource.createSphere(0.11f), look).put(Vector3(0f, -50f, 0f)).also(parent::addChild)
     private var from = Vector3.ZERO
     private var to = Vector3.ZERO
     private var age = 9f
@@ -215,13 +216,16 @@ class Thread(looks: Looks, parent: Entity) {
     fun tick(dt: Float) {
         if (age > 1f) return
         age += dt
-        val out = minOf(1f, age / 0.14f)                          // shoots out
-        val gone = ((age - 0.42f) / 0.45f).coerceIn(0f, 1f)       // and is drawn into the wall
-        val a = from + (to - from) * (gone * gone)
-        val b = from + (to - from) * out
+        // A short streak that flies to the surface and lands there, with its light at the front.
+        val out = minOf(1f, age / 0.30f)
+        val gone = ((age - 0.16f) / 0.22f).coerceIn(0f, 1f)
+        val a = from + (to - from) * (0.12f + 0.88f * gone)
+        val b = from + (to - from) * (0.12f + 0.88f * out)
+        val fade = ((0.95f - age) / 0.6f).coerceIn(0f, 1f)
+        head.put(if (fade > 0f) b else Vector3(0f, -50f, 0f), scale = if (out < 1f) 0.6f else 0.6f + 1.6f * (1f - fade))
+        look.setParameter("Power", 2.2f * fade)
         val along = b - a
         if (gone >= 1f || along.length() < 0.02f) { line.put(Vector3(0f, -50f, 0f)); return }
-        look.setParameter("Power", 2.2f * (1f - gone * 0.5f))
         line.put(a, upTo(along.normalize()))
         val w = 0.006f + 0.006f * (1f - out)
         line.components[TransformComponent::class.java]!!.scaleVector = Vector3(w, along.length(), w)

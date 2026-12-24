@@ -26,7 +26,7 @@ private val STEPS = listOf(1 to 0, 2 to 1, 2 to 1, 3 to 2, 3 to 2, 4 to 3)
 private const val POUR_EVERY = 3
 private const val POUR_COUNT = 50
 private const val FREE_TIME = 16f
-private const val DUSK = 0.93f
+private const val DUSK = 0.84f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
@@ -171,6 +171,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Every puzzle starts from the real floor, so the room comes back to itself first. */
     private fun next() {
         free = false
+        count = ""
         gravity.duskGoal = DUSK
         val floor = ways.firstOrNull { it.y < -0.95f } ?: ways.first()
         if (Vector3.dot(floor, gravity.down) > 0.98f) return pick()
@@ -306,7 +307,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         show(touch)
         Log.i(TAG, "TURN $used to ${to.s()} at ${touch.s()} marble ${hero?.at?.s()}")
         tell()
-        if (level <= POUR_EVERY) say = now(to)
+        if (level == 1) say = now(to)
     }
 
     private fun again() {
@@ -345,7 +346,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                     gravity.turn(floor, under, eye)
                 }
                 cup.root.enabled = false
-                say = "Here comes the whole tin"
+                say = "Three done. Have the whole tin."
                 gravity.duskGoal = 0.94f
                 pouring = 0.01f
                 free = true
@@ -391,7 +392,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
         if (spill.size >= POUR_COUNT) {
             pouring = 0f
-            say = "Pinch a wall and tip them all"
+            say = "No goal now. Just play."
+            count = "Pinch any surface to tip the room"
             Log.i(TAG, "POURED ${spill.size}")
         }
     }
