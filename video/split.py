@@ -22,9 +22,13 @@ def hear(j):
 with ThreadPoolExecutor(3) as ex: words = sum(ex.map(hear, range(len(seams) - 1)), [])
 def pause(t):
     """The nearest pause just before a word, so its first sound is kept."""
-    i = min(int(t * 20) + 2, len(quiet) - 1)
-    while i > 0 and i > t * 20 - 16 and not quiet[i]: i -= 1
-    return (i + 1) / 20 if quiet[i] else t
+    i = min(int(t * 20) + 2, len(quiet) - 1); low = i - 18
+    # A real pause is 200 ms or more. Shorter gaps sit inside words, like the t in "but".
+    while i > max(4, low) and not quiet[i - 3:i + 1].all(): i -= 1
+    if quiet[i - 3:i + 1].all(): return (i + 1) / 20
+    # Said without a pause: cut at the quietest instant near the word, and leave no lead-in.
+    a = max(0, int((t - .45) * 16000)); f = [np.sqrt((raw[a + j:a + j + 480] ** 2).mean()) for j in range(0, 8800, 160)]
+    return (a + int(np.argmin(f)) * 160 + 240) / 16000 + .08
 full = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout)
 lines = {k: v for k, v in json.load(open('lines.json')).items() if len(sys.argv) < 3 or k in sys.argv[2:]}; limit = len(words); cuts, spot = {}, {}
 for k in reversed(lines):
@@ -46,7 +50,7 @@ for one, two in zip(order, order[1:]):      # a few words nobody claimed: split 
     a, b = spot[one][1], spot[two][0]
     if 0 < b - a <= 4: spot[one][1] = spot[two][0] = max(range(a, b + 1), key=lambda w: still(words[w][0]))
 for k in order:
-    i, j, r = spot[k]; b = pause(words[j][0]) if j < len(words) else full; cuts[k] = (max(0, pause(words[i][0]) - .08), b, r, ' '.join(w for _, w in words[i:j]))
+    i, j, r = spot[k]; b = pause(words[j][0]) - .08 if j < len(words) else full; cuts[k] = (max(0, pause(words[i][0]) - .08), b, r, ' '.join(w for _, w in words[i:j]))
 for k in lines:
     if k in cuts:
         a, b, r, said = cuts[k]; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-to', f'{b:.3f}', '-i', src, '-ac', '1', '-ar', '48000', f'voice/{k}.wav'], check=True); print(f'{k}  {r:.2f}  {b - a:4.1f}s  {said}')

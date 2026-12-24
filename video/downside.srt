@@ -3,89 +3,89 @@
 This is a flat window, hanging in a living room.
 
 2
-00:00:03,183 --> 00:00:04,506
+00:00:03,183 --> 00:00:04,411
 Now it's in a bedroom.
 
 3
-00:00:05,116 --> 00:00:09,420
+00:00:05,016 --> 00:00:08,890
 And now it's in a museum. The window didn't even notice.
 
 4
-00:00:10,016 --> 00:00:15,846
+00:00:09,483 --> 00:00:15,583
 That's how a lot of headset apps treat your room. It's just a wallpaper that's in the back.
 
 5
-00:00:16,449 --> 00:00:20,280
+00:00:16,183 --> 00:00:19,948
 But your room is the one thing a headset has that a phone doesn't.
 
 6
-00:00:20,883 --> 00:00:22,922
+00:00:20,549 --> 00:00:22,589
 So I made the room the game.
 
 7
-00:00:24,123 --> 00:00:25,736
+00:00:23,789 --> 00:00:25,402
 Look at the ceiling, and pinch.
 
 8
-00:00:26,586 --> 00:00:27,660
+00:00:26,253 --> 00:00:27,327
 Now the ceiling is the floor.
 
 9
-00:00:31,250 --> 00:00:34,764
+00:00:30,916 --> 00:00:34,430
 Next one, the cup is dark, and the ring lights it.
 
 10
-00:00:35,044 --> 00:00:38,557
+00:00:34,710 --> 00:00:38,144
 So the order matters. Ceiling first, and then the wall.
 
 11
-00:00:41,883 --> 00:00:44,978
+00:00:41,549 --> 00:00:44,525
 Change the room now, and you get a different puzzle.
 
 12
-00:00:45,258 --> 00:00:57,110
+00:00:44,805 --> 00:00:56,657
 The game tests where the marble would land off each wall it scanned. Red ones miss, so they're out. And it keeps one path it knows works.
 
 13
-00:01:01,516 --> 00:01:04,084
+00:01:01,183 --> 00:01:03,686
 Solve the third one, and you get fifty marbles.
 
 14
-00:01:06,766 --> 00:01:10,146
+00:01:06,433 --> 00:01:09,645
 There's no goal here. Just tip the room over.
 
 15
-00:01:18,050 --> 00:01:25,380
+00:01:17,716 --> 00:01:24,966
 I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line.
 
 16
-00:01:25,660 --> 00:01:32,390
+00:01:25,246 --> 00:01:32,046
 It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
 
 17
-00:01:32,783 --> 00:01:41,463
+00:01:32,450 --> 00:01:41,250
 When the marble got bigger, the rings disappeared from one room. So the agent added a check, watched it fail, and fixed the puzzle search.
 
 18
-00:01:41,850 --> 00:01:53,430
+00:01:41,650 --> 00:01:52,925
 Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
 
 19
-00:01:53,816 --> 00:02:06,346
+00:01:53,316 --> 00:02:05,966
 The cause was the pull that eases the marble into the cup. It went unstable when a frame ran long. The agent fixed the math, then tested it again on even slower frames.
 
 20
-00:02:06,750 --> 00:02:08,943
+00:02:06,383 --> 00:02:08,611
 But it can't tell when something's confusing.
 
 21
-00:02:09,223 --> 00:02:13,853
+00:02:08,891 --> 00:02:13,679
 I played it, and missed that the ring came first. The cup was already glowing.
 
 22
-00:02:14,250 --> 00:02:19,111
+00:02:14,083 --> 00:02:18,945
 So now the cup stays dark, and if you skip the ring, it tells you why.
 
 23
-00:02:19,866 --> 00:02:22,910
+00:02:20,033 --> 00:02:23,077
 Downside. Your room is the game.

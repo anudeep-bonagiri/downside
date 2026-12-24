@@ -87,11 +87,13 @@ shot('bedroom', d1 + .3, ['d1', ('d2', at('bedroom', 'XRAY') - d1 - .5)], least=
 e1 = at('bedroom', 'POURED') - 1.9
 shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
 v = dur('f1') + GAP + dur('f1b')
-term = [(0, '$ pico-cli app launch com.downside.game\n$ python3 game/prove.py', BONE), (v * .50, 'PASS  livingroom_day\n      5 solved in a row, 0 failed\n      landings within 7.2 cm of plan', GREEN), (v * .66, 'PASS  bedroom_day\n      5 solved in a row, 0 failed\n      landings within 1.1 cm of plan', GREEN), (v * .80, 'PASS  real gaze and pinch\n      solves level 1', GREEN)]
-shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'Its own run, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
-v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .74, '$ python3 game/prove.py', BONE), (v * .84, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
+q = dur('f1') + GAP
+term = [(0, '$ pico-cli app launch com.downside.game', BONE), (q + .1, '$ pico-cli emulator input tap\n    --source eye_hand --x .737 --y .219', BONE), (q + 1.6, '$ adb logcat -s DOWNSIDE\nTURN 1 to ceiling\nREST (1.32,3.10,-3.32)\nplan (1.32,3.10,-3.31)  off by 0.004 m', EMBER),
+        (q + 4.2, '$ python3 game/prove.py\nPASS  living room, 5 in a row, within 7.2 cm\nPASS  bedroom, 5 in a row, within 1.1 cm', GREEN)]
+shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'The agent playing, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
+v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .66, '$ python3 game/prove.py', BONE), (v * .72, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
 # Beside it: the bedroom as it was with no rings, filmed that day, then with the ring back.
-swap, ends = v * .84 + .1, v + .8; b0 = at('bedroom', 'TURN', 1) - .9
+swap, ends = v * .72 + .1, v + .8; b0 = at('bedroom', 'TURN', 1) - .9
 run(['ffmpeg', '-v', 'error', '-y', '-ss', '10.9', '-t', '13.4', '-i', 'takes/ringless.mp4', '-ss', f'{b0:.3f}', '-t', f'{ends - swap + 1:.3f}', '-i', 'takes/bedroom.mp4', '-filter_complex',
      f'[0:v]setpts=(PTS-STARTPTS)*{swap / 13.4:.4f},fps={FPS},scale={SIDE}:{SIDE},setsar=1,trim=0:{swap:.3f}[a];[1:v]setpts=PTS-STARTPTS,fps={FPS},scale={SIDE}:{SIDE},setsar=1[b];[a][b]concat=n=2[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', 'takes/_bug.mp4'])
 shot('', 0, ['f2'], stills=(terminal('tb', fix, 'It broke this, then caught it', lambda n: 'After: the ring is back' if n == len(fix) else 'Before: no rings'), [t for t, *_ in fix], '_bug', 0, 1.0), game=0)
@@ -122,15 +124,15 @@ def replay(name, log, hold, long, colour, note):
         p.stdin.write(im.tobytes())
     p.stdin.close(); p.wait()
 side = lambda n: "Side view, drawn from the game's log"
-v = dur('f3'); hunt = [(0, '$ python3 game/prove.py', BONE), (v * .08, 'FAIL  livingroom_day\n      4 solved, 1 failed', RED), (v * .34, 'replay, nothing else running\n      3 runs, 0 failed', BONE), (v * .50, 'replay, machine under load\n      bug is back', RED), (v * .64, 'log position, speed, frame time\n      frame 100 ms: marble leaves its path\n      rests 1.854 m from plan', EMBER)]
+v = dur('f3'); hunt = [(0, '$ python3 game/prove.py', BONE), (v * .08, 'FAIL  livingroom_day\n      4 solved, 1 failed\n      frame rate dipped to 26', RED), (v * .34, 'replay, nothing else running\n      3 runs, 0 failed', BONE), (v * .50, 'replay, machine under load\n      bug is back', RED), (v * .64, 'log position, speed, frame time\n      a slow stretch: marble leaves its path\n      rests 1.854 m from plan', EMBER)]
 replay('_thrown', 'trace-before.txt', v * .64, v + 1, RED, '1.85 m off')
 shot('', 0, ['f3'], stills=(terminal('tc', hunt, 'It retraced its steps', side), [t for t, *_ in hunt], '_thrown', 0, 1.0), game=0)
-v = dur('f4'); cure = [(0, 'cause\n  damping grew with the square of test speed,\n  so one long frame overshot', BONE), (v * .55, '$ edit Game.kt\n  scale damping right, soften on long frames', BONE), (v * .72, 'replay, down to 16 frames a second\n      0 failed', GREEN), (v * .88, '$ python3 game/prove.py\nPASS  all four checks', GREEN)]
+v = dur('f4'); cure = [(0, 'cause\n  damping grew with the square of test speed,\n  so one long frame overshot', BONE), (v * .55, '$ edit Game.kt\n  scale damping right, soften on long frames', BONE), (v * .72, 'replay, frame rate down to 16\n      0 failed', GREEN), (v * .88, '$ python3 game/prove.py\nPASS  all four checks', GREEN)]
 replay('_landed', 'trace-after.txt', v * .60, v + 1, GREEN, 'in the cup')
 shot('', 0, ['f4'], stills=(terminal('td', cure, 'Then it fixed the cause', side), [t for t, *_ in cure], '_landed', 0, 1.0), game=0)
 k = at('dark', 'DARK')
-shot('old', 12.0, ['g0', 'g1'], y=0, speed=.5, over=[(big('g', 'The old version. This is where I got stuck.', y=60, size=46), .3, 99)], game=0)
-shot('dark', k - .6, ['g2'], least=4.4, y=.222, over=[(big('g2', 'Now.', y=60, size=46), .3, 99)])
+shot('old', 12.0, ['g0', 'g1'], y=0, speed=.5, over=[(big('g', 'Old version: the cup already glows', y=330, size=46), .3, 99)], game=0)
+shot('dark', k - 2.3, ['g2'], least=5.6, y=.222, over=[(big('g2', 'Now: dark until the ring', y=330, size=46), .2, 2.0)])
 s = at('bedroom', 'SLOSH', 1) + 3.6
 shot('bedroom', s, ['h1'], least=3.0, lead=.5, y=.05, over=[(title('title2'), .2, 99), (credits(), .8, 99)], tail=2.6, speed=.55, fade=1.0)
 total = clock
@@ -144,14 +146,14 @@ def cut(s):
             for j in range(len(when) - 1): f.write(f"file '{os.path.basename(pics[j + 1])}'\nduration {when[j + 1] - when[j]:.3f}\n")
             f.write(f"file '{os.path.basename(pics[-1])}'\n")
         run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', txt, '-ss', str(frm), '-t', f'{n * fast + .5:.3f}', '-i', f'takes/{take}.mp4', '-filter_complex',
-             f"[0:v]fps={FPS}[a];[1:v]setpts=(PTS-STARTPTS)/{fast},fps={FPS},scale={SIDE}:{SIDE}[b];[a][b]overlay={W - SIDE - 80}:{(H - SIDE) // 2}:eof_action=repeat[v]", '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
+             f"[0:v]fps={FPS}[a];[1:v]setpts=(PTS-STARTPTS)/{fast},fps={FPS},scale={SIDE}:{SIDE},eq=gamma={1.0 if take in ('_thrown', '_landed') else 1.2}[b];[a][b]overlay={W - SIDE - 80}:{(H - SIDE) // 2}:eof_action=repeat[v]", '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
     pan = f"(ih-iw*9/16)*0+ih*({s['y']}+({s['y2']}-{s['y']})*min(1\\,max(0\\,(t-{n * .45 if s['pt'] is None else s['pt']:.2f})/1.4)))"
     if s['take'] == 'three':
         ins = sum((['-ss', str(t), '-t', f'{n + .2:.3f}', '-i', 'takes/windows.mp4'] for t in (5.6, A2 + .3, A3 + .3)), [])
         g = ''.join(f"[{j}:v]fps={FPS},crop=iw:iw*9/16:0:ih*{s['y']},scale={W}:{H},crop={W // 3}:{H}:{W // 3 * j}:0,setpts=PTS-STARTPTS[p{j}];" for j in range(3)) + '[p0][p1][p2]hstack=3,drawbox=x=639:w=3:h=ih:color=black@0.6:t=fill,drawbox=x=1279:w=3:h=ih:color=black@0.6:t=fill[v0]'; m = 3
     else:
         ins = ['-ss', f"{max(0, s['begin']):.3f}", '-t', f"{n * s['speed'] + .3:.3f}", '-i', f"takes/{s['take']}.mp4"]; m = 1
-        g = f"[0:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},crop=iw:iw*9/16:0:'{pan}',scale={W}:{H},tpad=stop_mode=clone:stop_duration=6[v0]"
+        g = f"[0:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},crop=iw:iw*9/16:0:'{pan}',scale={W}:{H},eq=gamma={1.0 if s['take'] == 'windows' else 1.2}:saturation=1.08,tpad=stop_mode=clone:stop_duration=6[v0]"
     for j, (png, a, d) in enumerate(s['over']):
         b = min(a + d, n); ins += ['-loop', '1', '-t', f'{n:.3f}', '-i', png]; last = b >= n
         g += f";[{m + j}:v]format=rgba,fade=in:st={a:.2f}:d=0.25:alpha=1" + ('' if last else f",fade=out:st={b - .3:.2f}:d=0.3:alpha=1") + f"[o{j}];[v{j}][o{j}]overlay=format=auto[v{j + 1}]"
