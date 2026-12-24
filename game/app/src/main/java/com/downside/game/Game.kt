@@ -207,9 +207,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             // And in view first: a cup behind the player is a puzzle nobody asked for.
             // The right length with cup and marble in view, then only the cup in view, then shorter, then anything.
             // Roomy landings first, tight ones before giving up a turn: a puzzle without its ring is a lesser puzzle.
-            val wishes = listOf(turns to 2, turns to 1) + (turns - 1 downTo 1).flatMap { listOf(it to 2, it to 1) } + (turns downTo 1).map { it to 0 }
+            val wishes = listOf(turns to 3, turns to 2, turns to 1) + (turns - 1 downTo 1).flatMap { listOf(it to 2, it to 1) } + (turns downTo 1).map { it to 0 }
             val tries = listOf(6f, 13f).flatMap { far ->
-                wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> listOf(WIDE_PATCH, PATCH).flatMap { room -> w.map { Triple(far, room, it) } } }
+                wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> w.flatMap { listOf(Triple(far, WIDE_PATCH, it), Triple(far, PATCH, it)) } }
             }
             for ((far, patch, wish) in tries) {
                 val (t, view) = wish
@@ -229,7 +229,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             letGo = let
             drop(let)
             lay(p)
-            Log.i(TAG, "LEVEL $level best ${p.best} rings ${p.rings.size} let go ${let.s()} rests ${p.start.s()} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }} found in ${(System.nanoTime() - began) / 1000000} ms")
+            Log.i(TAG, "LEVEL $level best ${p.best} rings ${p.rings.size} let go ${let.s()} rests ${p.start.s()} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }} via ${p.legs.joinToString { it.to.s() }} found in ${(System.nanoTime() - began) / 1000000} ms")
         }
     }
 

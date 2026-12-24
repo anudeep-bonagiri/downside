@@ -115,8 +115,8 @@ class Puzzles(private val room: Room) {
         return out.shuffled(seed).take(48)
     }
 
-    /** Within about 40 degrees of where the player is facing. */
-    private fun framed(eye: Vector3, ahead: Vector3, p: Vector3) = Vector3.dot((p - eye).normalize(), ahead) > 0.77f
+    /** Within about 40 degrees of where the player is facing, or 33 when asked to be [strict]. */
+    private fun framed(eye: Vector3, ahead: Vector3, p: Vector3, strict: Boolean = false) = Vector3.dot((p - eye).normalize(), ahead) > if (strict) 0.84f else 0.77f
 
     /** 1 inside the middle of the view, falling to 0 at its edge. */
     private fun shown(eye: Vector3, ahead: Vector3, p: Vector3): Float =
@@ -133,6 +133,7 @@ class Puzzles(private val room: Room) {
             for (s in reach(from, down, eye, ways, turns, far)) {
                 if (!seen(eye, s.at)) continue
                 if (inView >= 1 && !framed(eye, ahead, s.at) || inView >= 2 && !framed(eye, ahead, from)) continue
+                if (inView >= 3 && !(framed(eye, ahead, s.at, true) && framed(eye, ahead, from, true))) continue
                 val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f

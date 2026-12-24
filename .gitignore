@@ -31,3 +31,6 @@ spike/build.log
 **/local.properties
 spike/compile.log
 spike/.kotlin/
+video/takes/
+video/build/
+video/*.mp4

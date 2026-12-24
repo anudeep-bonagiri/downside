@@ -1,5 +1,6 @@
 package com.downside.game
 
+import android.util.Log
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ObjectAudioComponent
 import com.pico.spatial.core.ecs.audio.AudioPlayerController
@@ -27,6 +28,7 @@ class Sound {
     fun play(name: String, at: Vector3, volume: Float = 1f) {
         val i = turn++ % spots.size
         spots[i].put(at)
+        Log.i(TAG, "SOUND $name %.2f".format(volume))
         players[i to name]?.apply { setVolume(volume.coerceIn(0f, 1f)); stop(); play() }
     }
 
