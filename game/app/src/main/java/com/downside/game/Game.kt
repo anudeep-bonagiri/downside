@@ -146,6 +146,15 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         after = what
     }
 
+    private var astray = 0f
+    private var inside = Vector3.ZERO
+    private var throws = 0
+    private var throwIn = 0f
+    private val corner = Vector3(3.18f, 3.42f, -4.45f)
+
+    /** The marble's last few places, for the log when something goes wrong. */
+    private val steps = ArrayDeque<String>()
+
     private fun drop(at: Vector3) {
         put(at, null, Vector3.ZERO)
         last = at
@@ -174,7 +183,10 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
      */
     private fun wake() {
         val h = hero ?: return
-        put(h.at, h.components[TransformComponent::class.java]!!.quaternion, speed)
+        // It starts a hair off what it touches, like the path the search checked, so no thin edge knocks it aside.
+        val from = puzzles.loose(h.at, ways)
+        put(from, h.components[TransformComponent::class.java]!!.quaternion, speed)
+        last = from
         for (i in spill.indices) {
             val old = spill[i]
             val q = old.components[TransformComponent::class.java]!!.quaternion
@@ -462,8 +474,41 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             wait -= dt
             if (wait < 0f) after?.also { after = null }?.invoke()
         }
+        if (throws > 0 && !gravity.turning) {
+            throwIn -= real
+            if (throwIn < 0f) {
+                hero?.let { Log.i(TAG, "THROW $throws ended ${it.at.s()}") }
+                throwIn = 0.33f
+                throws--
+                val r = { (Math.random().toFloat() - 0.5f) }
+                val from = corner - Vector3(0.7f, 0f, 0f) + Vector3(0f, r() * 0.02f, r() * 0.02f)
+                put(from, null, Vector3(12f + r() * 10f, r() * 3f, r() * 3f))
+                last = from
+            }
+        }
         val h = hero ?: return
         val p = h.at
+        if (auto) {
+            steps.addLast("${p.s()} %.0fms".format(real * 1000))
+            if (steps.size > 14) steps.removeFirst()
+        }
+        // Continuous collision still lets a hard hit into a corner through now and then. Nothing real crosses a wall,
+        // so if the marble's centre did since the last frame, it goes back to the side it came from.
+        val step = p - last
+        if (step.length() > 0.0005f) room.cast(last, step.normalize(), step.length())?.let { wall ->
+            val n = wall.normal.normalize().let { if (Vector3.dot(it, step) > 0f) it * -1f else it }
+            Log.i(TAG, "HELD level $level turn $used at ${wall.position.s()} by ${n.s()} after ${steps.joinToString(" | ")}")
+            drop(wall.position + n * HERO)
+            return
+        }
+        // Nothing under it means it is outside the room, whatever let it out. Put it back where it last had ground.
+        if (gravity.turning && !gravity.pulling || room.cast(p, gravity.down) != null) { astray = 0f; inside = p } else astray += real
+        if (astray > 0.4f) {
+            Log.i(TAG, "OUT level $level turn $used at ${p.s()} back to ${inside.s()} after ${steps.joinToString(" | ")}")
+            astray = 0f
+            drop(inside - gravity.down * 0.02f)
+            return
+        }
         contour.setParameter("Lamp", p)
         val v = (p - last) / dt
         val smooth = speed * 0.5f + v * 0.5f
@@ -557,10 +602,26 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
     /** True while the debug view is up, so the game's own words can wait. */
     val explaining
-        get() = xray.on
+        get() = xray.on || room.wired
 
     /** Debug view for the video: the rays that found the flat faces, or the falls the search tried and the path it kept. */
     fun reveal(what: String) {
+        if (what == "rescan") return room.rescan()
+        if (what.startsWith("/")) return room.dump(java.io.File(what)).also { Log.i(TAG, "DUMPED") }
+        if (what == "throws") {
+            // Test hook: throw the marble at the far corner of the ceiling again and again.
+            val side = ways.first { it.x > 0.9f }
+            gravity.turn(side, eye + side, eye)
+            puzzle = null
+            auto = true
+            throws = 130
+            return
+        }
+        room.wired = what == "mesh"
+        if (what == "mesh") {
+            Log.i(TAG, "MESH ${room.size} pieces, ${room.triangles} triangles")
+            return
+        }
         val z = puzzle ?: return
         if (what == "rays") {
             val hits = puzzles.rays(eye).map { (at, d) -> Leg(eye - Vector3(0f, 0.3f, 0f), at, d) to ways.indexOfFirst { Vector3.dot(it, d) > 0.985f } }

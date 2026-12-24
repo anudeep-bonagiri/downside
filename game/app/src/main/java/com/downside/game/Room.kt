@@ -5,6 +5,11 @@
  */
 package com.downside.game
 
+import com.pico.spatial.core.ecs.ModelComponent
+import kotlinx.coroutines.delay
+import com.pico.spatial.core.math.Color4
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
+import android.util.Log
 import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.DrawOrderGroup
 import com.pico.spatial.core.ecs.DrawOrderGroupComponent
@@ -25,6 +30,7 @@ import com.pico.spatial.core.math.Transform
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.sense.base.AnchorUpdate
+import com.pico.spatial.sense.mesh.MeshAnchor
 import com.pico.spatial.sense.mesh.MeshTrackingManager
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +62,22 @@ class Room(private val look: Material, private val depth: Material, private val 
             field = on
             lights.values.forEach { it.enabled = on }
         }
+
+    /** The scan as it came from the headset, and its triangles drawn as lines. Only made when asked for, for the video. */
+    private val scans = HashMap<UUID, MeshAnchor>()
+    private val wires = ArrayList<Entity>()
+    private val wire by lazy { UnlitMaterial.create().apply { setBaseColor(Color4(0.96f, 0.90f, 0.78f, 1f)); toGlobal() } }
+    var wired = false
+        set(on) {
+            field = on
+            wires.forEach { runCatching { it.destroy() } }
+            wires.clear()
+            if (on) for ((id, a) in scans) pieces[id]?.let { piece ->
+                wires.add(ModelEntity(edges(a.vertices, a.indices), wire).apply { setName("Wire"); components.set(DrawOrderGroupComponent(ORDER, 3)) }.also(piece::addChild))
+            }
+        }
+    val triangles
+        get() = scans.values.sumOf { it.indices.size / 3 }
     private var subscription: Cancellable? = null
 
     val size
@@ -70,10 +92,12 @@ class Room(private val look: Material, private val depth: Material, private val 
                     val id = update.anchor.anchorUUID
                     when (update.event) {
                         AnchorUpdate.Event.ADDED,
-                        AnchorUpdate.Event.UPDATED -> load(id, update.anchor.transform)
+                        AnchorUpdate.Event.UPDATED -> load(id, update.anchor)
                         AnchorUpdate.Event.REMOVED -> {
                             loading.remove(id)?.cancel()
+                            Log.i(TAG, "REMOVED $id")
                             pieces.remove(id)?.destroy()
+                            scans.remove(id)
                         }
                         else -> {}
                     }
@@ -90,7 +114,20 @@ class Room(private val look: Material, private val depth: Material, private val 
         MeshTrackingManager.stop()
     }
 
-    private fun load(id: UUID, at: Transform) {
+    /** Test hook: every triangle in stage space, nine numbers each, for measuring outside the game. */
+    fun dump(file: java.io.File) = file.bufferedWriter().use { out ->
+        for ((id, a) in scans) {
+            val piece = pieces[id] ?: continue
+            val v = a.vertices.map { root.convertPositionFrom(it, piece) }
+            for (t in a.indices.indices step 3) out.appendLine("${id.toString().takeLast(4)} " + (0..2).joinToString(" ") { k -> v[a.indices[t + k]].let { "${it.x} ${it.y} ${it.z}" } })
+        }
+    }
+
+    /** Test hook: the headset scans every piece again, all at once. */
+    fun rescan() = scans.toList().forEach { (id, a) -> load(id, a) }
+
+    private fun load(id: UUID, anchor: MeshAnchor) {
+        val at = anchor.transform
         loading.remove(id)?.cancel()
         loading[id] =
             scope!!.launch {
@@ -115,12 +152,25 @@ class Room(private val look: Material, private val depth: Material, private val 
                 piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth"); components.set(DrawOrderGroupComponent(ORDER, 0)) })
                 piece.components.set(DrawOrderGroupComponent(ORDER, 1))
                 lights[id] = ModelEntity(mesh, light).apply { setName("Light"); components.set(DrawOrderGroupComponent(ORDER, 2)); enabled = lit }.also(piece::addChild)
-                pieces.put(id, piece)?.destroy()
+                scans[id] = anchor
+                if (id in pieces) Log.i(TAG, "RESCAN $id")
+                // The new wall goes in before the old one goes out, and the old one stays a moment longer. Otherwise
+                // there is no wall for a few frames: a marble can leave, or the search can plan a path through it.
                 root.addChild(piece)
+                val old = pieces.put(id, piece)
+                if (old != null) {
+                    old.components.remove(ModelComponent::class.java)
+                    old.getChildren().toList().forEach { it.destroy() }
+                    // On its own, so the next rescan of this piece cannot cancel it and leave a wall nobody sees.
+                    scope?.launch {
+                        delay(250)
+                        old.destroy()
+                    }
+                }
             }
     }
 
-    private val ball by lazy { ShapeResource.createSphere(HERO * 0.96f).apply { toGlobal() } }
+    private val ball by lazy { ShapeResource.createSphere(PROBE).apply { toGlobal() } }
 
     /** How far a marble at [from] can travel along [dir] before anything stops it. */
     fun sweep(from: Vector3, dir: Vector3, length: Float = 12f): Float? =

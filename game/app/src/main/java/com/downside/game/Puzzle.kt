@@ -10,7 +10,13 @@ class Leg(val from: Vector3, val to: Vector3, val down: Vector3)
 
 /** How far around a landing must be flat: what we would like, and what will do. */
 const val WIDE_PATCH = 0.135f
-const val PATCH = 0.115f
+const val PATCH = 0.105f
+
+/** The ball the search pushes through the room. A little bigger than the marble: a smaller one passes edges the real marble clips. */
+const val PROBE = HERO * 1.03f
+
+/** A fall starts this far off every surface the marble rests against, in the search and in the game alike. */
+const val OFF_WALL = 0.010f
 
 class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) {
     val start = legs.first().from
@@ -55,7 +61,7 @@ class Puzzles(private val room: Room) {
         if (abs(Vector3.dot(hit.normal.normalize(), d)) < 0.985f) return null
         // Push a whole ball along the path: thin things like leaves slip between rays.
         val ball = room.sweep(p, d) ?: return null
-        if (abs(ball - (hit.distance - HERO)) > 0.012f) return null
+        if (abs(ball - (hit.distance - PROBE)) > 0.013f) return null
         val side = (if (abs(d.y) < 0.9f) Vector3(0f, 1f, 0f) else Vector3(1f, 0f, 0f)).let { Vector3.cross(it, d).normalize() }
         val other = Vector3.cross(d, side)
         for (o in listOf(side, side * -1f, other, other * -1f)) {
@@ -68,6 +74,16 @@ class Puzzles(private val room: Room) {
             }
         }
         return hit.position - d * HERO
+    }
+
+    /** [p] eased off every flat face it touches, so the path the search checks is the one the marble takes. */
+    fun loose(p: Vector3, ways: List<Vector3>): Vector3 {
+        var at = p
+        for (w in ways) {
+            val tight = HERO + OFF_WALL - (room.cast(p, w, 0.2f)?.distance ?: continue)
+            if (tight > 0f) at -= w * minOf(tight, 2f * OFF_WALL)
+        }
+        return at
     }
 
     private fun seen(eye: Vector3, p: Vector3): Boolean {
@@ -84,13 +100,16 @@ class Puzzles(private val room: Room) {
         var edge = listOf(Spot(from, down, emptyList()))
         repeat(turns) {
             val next = ArrayList<Spot>()
-            for (s in edge) for (d in ways) {
+            for (s in edge) {
+              val off = loose(s.at, ways)
+              for (d in ways) {
                 if (Vector3.dot(d, s.down) > 0.95f) continue
-                val to = fall(s.at - s.down * 0.004f, d) ?: continue
+                val to = fall(off, d) ?: continue
                 if ((to - s.at).length() < 0.7f || (to - eye).length() > far || (to - eye).length() < 0.6f) continue
                 if (reached.any { (it - to).length() < 0.25f }) continue
                 reached.add(to)
                 next.add(Spot(to, d, s.path + Leg(s.at, to, d)))
+              }
             }
             edge = next
         }
@@ -105,7 +124,7 @@ class Puzzles(private val room: Room) {
             val next = ArrayList<Pair<Vector3, Vector3>>()
             for ((p, was) in edge) for (d in ways) {
                 if (abs(Vector3.dot(d, was)) > 0.95f) continue
-                val up = p - was * 0.004f
+                val up = loose(p, ways)
                 val to = fall(up, d)
                 val end = to ?: up + d * ((room.sweep(up, d) ?: continue))
                 if ((end - p).length() < 0.4f) continue
@@ -124,7 +143,7 @@ class Puzzles(private val room: Room) {
         val from = s.firstOrNull()?.let { fall(it, down) } ?: return "0 starts, walls at $far, floor below start ${room.cast(eye + ahead * 2f, down)?.let { it.distance to it.normal.s() }}"
         return "${s.size} starts, walls at $far, first ${from.s()} falls " + ways.joinToString { w ->
             val ray = room.cast(from, w)
-            "${w.s()} ray ${ray?.distance} normal ${ray?.normal?.s()} ball ${room.sweep(from - down * 0.004f, w)} lands ${fall(from - down * 0.004f, w)?.s()}"
+            "${w.s()} ray ${ray?.distance} normal ${ray?.normal?.s()} ball ${room.sweep(from - down * OFF_WALL, w)} lands ${fall(from - down * OFF_WALL, w)?.s()}"
         }
     }
 

@@ -37,6 +37,32 @@ fun Entity.put(at: Vector3? = null, turn: Quat? = null, scale: Float? = null): E
     return this
 }
 
+/** The edges of a scanned piece as thin ribbons, a little off the surface. */
+fun edges(v: List<Vector3>, idx: List<Int>, wide: Float = 0.0035f): MeshResource {
+    val p = ArrayList<Vector3>()
+    val n = ArrayList<Vector3>()
+    val out = ArrayList<Int>()
+    val done = HashSet<Pair<Int, Int>>()
+    for (t in idx.indices step 3) {
+        val c = listOf(idx[t], idx[t + 1], idx[t + 2])
+        val up = Vector3.cross(v[c[1]] - v[c[0]], v[c[2]] - v[c[0]]).let { if (it.length() < 1e-8f) null else it.normalize() } ?: continue
+        for (k in 0..2) {
+            val a = c[k]
+            val b = c[(k + 1) % 3]
+            if (!done.add(minOf(a, b) to maxOf(a, b))) continue
+            val along = v[b] - v[a]
+            if (along.length() < 1e-5f) continue
+            val side = Vector3.cross(up, along).normalize() * (wide / 2f)
+            val i = p.size
+            for (q in listOf(v[a] - side, v[a] + side, v[b] + side, v[b] - side)) { p.add(q + up * 0.004f); n.add(up) }
+            out.addAll(listOf(i, i + 2, i + 1, i, i + 3, i + 2, i, i + 1, i + 2, i, i + 2, i + 3))
+        }
+    }
+    val low = Vector3(v.minOf { it.x }, v.minOf { it.y }, v.minOf { it.z })
+    val high = Vector3(v.maxOf { it.x }, v.maxOf { it.y }, v.maxOf { it.z })
+    return MeshResource.createWithMeshModel(MeshModel(p, out, n), BoundingBox((low + high) * 0.5f, (high - low) * 0.5f + Vector3(0.01f, 0.01f, 0.01f)), "edges")
+}
+
 /** Turn a profile of (radius, height) points around the vertical, the way a lathe would. */
 fun lathe(profile: List<Pair<Float, Float>>, steps: Int = 56): MeshResource {
     val p = ArrayList<Vector3>()
