@@ -86,9 +86,9 @@ d1 = at('bedroom', 'LEVEL', 1)
 shot('bedroom', d1 + .3, ['d1', ('d2', at('bedroom', 'XRAY') - d1 - .5)], least=at('bedroom', 'HOME', 1) - d1 + 1.6, y=.222)
 e1 = at('bedroom', 'POURED') - 1.9
 shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
-v = dur('f1')
+v = dur('f1') + GAP + dur('f1b')
 term = [(0, '$ pico-cli app launch com.downside.game\n$ python3 game/prove.py', BONE), (v * .50, 'PASS  livingroom_day\n      5 solved in a row, 0 failed\n      landings within 7.2 cm of plan', GREEN), (v * .66, 'PASS  bedroom_day\n      5 solved in a row, 0 failed\n      landings within 1.1 cm of plan', GREEN), (v * .80, 'PASS  real gaze and pinch\n      solves level 1', GREEN)]
-shot('', 0, ['f1'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'Its own run, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
+shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'Its own run, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
 v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .74, '$ python3 game/prove.py', BONE), (v * .84, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
 # Beside it: the bedroom as it was with no rings, filmed that day, then with the ring back.
 swap, ends = v * .84 + .1, v + .8; b0 = at('bedroom', 'TURN', 1) - .9

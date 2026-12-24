@@ -55,33 +55,37 @@ Solve the third one, and you get fifty marbles.
 There's no goal here. Just tip the room over.
 
 15
-00:01:18,050 --> 00:01:30,633
-I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line. It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
+00:01:18,050 --> 00:01:25,380
+I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line.
 
 16
-00:01:31,050 --> 00:01:38,922
-When the marble got bigger, the rings disappeared from one room. So the agent added a check, watched it fail, and fixed the puzzle search.
+00:01:25,660 --> 00:01:32,390
+It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
 
 17
-00:01:39,316 --> 00:01:49,520
-Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
+00:01:32,783 --> 00:01:41,463
+When the marble got bigger, the rings disappeared from one room. So the agent added a check, watched it fail, and fixed the puzzle search.
 
 18
-00:01:49,916 --> 00:01:59,213
-The cause was the pull that eases the marble into the cup. It went unstable when a frame ran long. The agent fixed the math, then tested it again on even slower frames.
+00:01:41,850 --> 00:01:53,430
+Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
 
 19
-00:01:59,616 --> 00:02:01,810
-But it can't tell when something's confusing.
+00:01:53,816 --> 00:02:06,346
+The cause was the pull that eases the marble into the cup. It went unstable when a frame ran long. The agent fixed the math, then tested it again on even slower frames.
 
 20
-00:02:02,090 --> 00:02:06,720
-I played it, and missed that the ring came first. The cup was already glowing.
+00:02:06,750 --> 00:02:08,943
+But it can't tell when something's confusing.
 
 21
-00:02:07,116 --> 00:02:11,978
-So now the cup stays dark, and if you skip the ring, it tells you why.
+00:02:09,223 --> 00:02:13,853
+I played it, and missed that the ring came first. The cup was already glowing.
 
 22
-00:02:12,733 --> 00:02:17,274
+00:02:14,250 --> 00:02:19,111
+So now the cup stays dark, and if you skip the ring, it tells you why.
+
+23
+00:02:19,866 --> 00:02:22,910
 Downside. Your room is the game.
