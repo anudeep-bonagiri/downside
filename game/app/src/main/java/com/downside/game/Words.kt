@@ -14,6 +14,7 @@ import com.pico.spatial.core.ecs.resource.TextureResource
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Quat
 import com.pico.spatial.core.math.Vector3
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -23,6 +24,7 @@ private const val H = 300
 private const val WIDE = 1.7f
 /** How far below the eyes the words sit, 1.5 m away. */
 const val WORDS_LOW = 0.50f
+private val SLIDES = (0..14).flatMap { listOf(it * 0.05f, it * -0.05f) }
 
 /**
  * The few words in the game, drawn onto a plane of our own. A Compose panel is sometimes drawn before
@@ -38,6 +40,8 @@ class Words {
     private val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x8C0A0806.toInt(); maskFilter = BlurMaskFilter(34f, BlurMaskFilter.Blur.NORMAL) }
     private var shown = "" to ""
     private var ink = 0f
+    private var half = 0f
+    private var slide = 0f
 
     init {
         plane.components.set(DrawOrderGroupComponent(ORDER, 9))
@@ -51,13 +55,14 @@ class Words {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
 
-    fun tick(say: String, count: String, eye: Vector3, ahead: Vector3, dt: Float) {
+    fun tick(say: String, count: String, eye: Vector3, ahead: Vector3, dt: Float, clear: List<Vector3>) {
         if (say to count != shown) {
             if (say != shown.first) ink = 0f
             shown = say to count
             val page = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
             Canvas(page).apply {
                 val wide = maxOf(big.measureText(say), small.measureText(count))
+                half = wide / W * WIDE / 2f
                 if (wide > 0f) drawRoundRect(W / 2f - wide / 2f - 60f, 45f, W / 2f + wide / 2f + 60f, if (count.isEmpty()) 160f else 245f, 58f, 58f, back)
                 drawText(say, W / 2f, 128f, big)
                 drawText(count, W / 2f, 212f, small)
@@ -71,7 +76,16 @@ class Words {
         val flat = Vector3(ahead.x, 0f, ahead.z)
         if (flat.length() < 0.2f) return
         val f = flat.normalize()
-        val goal = eye + f * 1.5f + Vector3(0f, -WORDS_LOW, 0f)
+        // Step aside for anything that matters: the marble, the rings, the cup. Stay put while the place is still free.
+        val right = Vector3(-f.z, 0f, f.x)
+        val busy = clear.mapNotNull {
+            val to = it - eye
+            val deep = Vector3.dot(to, f)
+            if (deep > 0.3f && abs(to.y / deep * 1.5f + WORDS_LOW) < 0.2f) Vector3.dot(to, right) / deep * 1.5f else null
+        }
+        fun free(s: Float) = busy.none { abs(it - s) < half + 0.12f }
+        if (!free(slide) || busy.isEmpty()) slide = SLIDES.firstOrNull { free(it) && abs(it) + half < 1.15f } ?: 0f
+        val goal = eye + f * 1.5f + right * slide + Vector3(0f, -WORDS_LOW, 0f)
         val now = root.at
         val near = if (now == Vector3.ZERO) 1f else minOf(1f, dt * 3f)
         val yaw = atan2(-f.x, -f.z) / 2f

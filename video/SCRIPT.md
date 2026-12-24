@@ -12,8 +12,6 @@ Now it's in a bedroom.
 
 And now it's in a museum. The window didn't even notice.
 
-That's how a lot of headset apps treat your room. It's just a wallpaper that's in the back.
-
 But your room is the one thing a headset has that a phone doesn't.
 
 ## The game
@@ -30,11 +28,17 @@ Next one, the cup is dark, and the ring lights it.
 
 So the order matters. Ceiling first, and then the wall.
 
-## A new room
+## How it works
 
 Change the room now, and you get a different puzzle.
 
-The game tests where the marble would land off each wall it scanned. Red ones miss, so they're out. And it keeps one path it knows works.
+Here's how. The headset scans the room into a mesh. I cast 168 rays from your head, and group the hits by surface normal. Every big flat surface becomes a way to fall.
+
+Then it searches. From every landing, it sweeps a ball the size of the marble through the mesh. Red falls clip something, or have no flat spot to stop on. A breadth-first search keeps a path that takes exactly two turns.
+
+When you pinch, I change the gravity vector of the physics world. The marble uses continuous collision detection, so it doesn't slip through a wall between frames.
+
+The lines are a shader graph. Every pixel of your wall works out its height above the new floor, and draws a line every twenty centimeters.
 
 ## Fifty marbles
 
@@ -44,13 +48,13 @@ There's no goal here. Just tip the room over.
 
 ## How the agent built it
 
-I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line. It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
+I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line.
 
-When the marble got bigger, the rings disappeared from one room. So the agent added a check, watched it fail, and fixed the puzzle search.
+It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
 
 Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
 
-The cause was the pull that eases the marble into the cup. It went unstable when a frame ran long. The agent fixed the math, then tested it again on even slower frames.
+The pull into the cup is a critically damped spring. At triple speed the damping was scaled wrong, so any frame over thirty milliseconds could throw the marble. The agent fixed the scaling, capped the force, and tested it again at sixteen frames a second.
 
 ## Where I got stuck
 

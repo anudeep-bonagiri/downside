@@ -48,6 +48,12 @@ def pinch():
     def d(p, im):
         soft(im, (60, 60, 420, 170), 170); p = ImageDraw.Draw(im); p.ellipse((92, 88, 142, 138), outline=EMBER, width=5); p.ellipse((110, 106, 124, 120), fill=EMBER); p.text((166, 90), 'look + pinch', font=F(40, True), fill=BONE)
     return sheet('pinch', d)
+def code(name, *lines, right=False):
+    """The exact call behind what is on screen, top left."""
+    def d(p, im):
+        w = max(p.textlength(l, MONO(34)) for l in lines); x = W - 80 - w if right else 80; soft(im, (x - 30, 44, x + w + 30, 84 + 50 * len(lines)), 215); p = ImageDraw.Draw(im)
+        for i, l in enumerate(lines): p.text((x, 62 + 50 * i), l, font=MONO(34), fill=EMBER if i == 0 else BONE)
+    return sheet(name, d)
 SIDE = 860          # the square of play beside the terminal
 def terminal(name, lines, foot, under=None):
     """One still for each state of the screen."""
@@ -73,17 +79,24 @@ def shot(take, begin, lines=(), least=0, y=.215, y2=None, over=(), lead=.15, tai
     long = max(least, (t - GAP + tail) if said else 0); long = round(long * FPS) / FPS
     shots.append(dict(i=len(shots), take=take, begin=begin, long=long, at=clock, said=said, y=y, y2=y if y2 is None else y2, over=over, pt=pt, speed=speed, stills=stills, game=game, src=src, fade=fade)); clock += long
 A2, A3 = 10.7, 18.1
-shot('windows', 5.0, ['a1'], y=.27, tail=.45, over=[(big('w1', 'A flat window.'), .3, 99)], game=0)
-shot('windows', A2, ['a2'], y=.27, tail=.45, over=[(big('w2', 'Same window.'), .1, 99)], game=0)
-shot('windows', A3, ['a3'], y=.27, tail=.45, over=[(big('w3', 'Same window.'), .1, 99)], game=0)
-shot('three', 0, ['a4'], y=.27, tail=.45, over=[(big('w4', 'Your room is wallpaper.'), .5, 99)], game=0)
-shot('windows', .4, ['a5'], y=.27, tail=.45, over=[(big('w5', 'The room is the best part.'), 1.0, 99)], game=0)
+shot('windows', 5.0, ['a1'], y=.27, tail=.15, over=[(big('w1', 'A flat window.'), .2, 99)], game=0)
+shot('windows', A2, ['a2'], y=.27, tail=.15, over=[(big('w2', 'Same window.'), .05, 99)], game=0)
+shot('windows', A3, ['a3'], y=.27, tail=.15, over=[(big('w3', 'Same window.'), .05, 99)], game=0)
+shot('windows', .4, ['a5'], y=.27, tail=.15, over=[(big('w5', 'The room is the best part.'), .6, 99)], game=0)
 b = at('living', 'TURN'); pre = max(3.4, dur('b1') + dur('b2') + 1.7)
 shot('living', b - pre, ['b1', ('b2', pre - dur('b2') - .35), ('b3', pre + .5)], least=pre + 5.0, y=.222, over=[(title('title', False), .1, dur('b1') + .5), (pinch(), pre - .3, 1.6)])
 c1 = at('living', 'TURN', 1); c2 = at('living', 'TURN', 2); pre = dur('c1') + .5
 shot('living', c1 - min(pre, 5.0), ['c1', 'c2'], least=min(pre, 5.0) + (c2 - c1) + 3.4, y=.222, over=[(pinch(), min(pre, 5.0) - .3, 1.4), (pinch(), min(pre, 5.0) + c2 - c1 - .3, 1.4)])
-d1 = at('bedroom', 'LEVEL', 1)
-shot('bedroom', d1 + .3, ['d1', ('d2', at('bedroom', 'XRAY') - d1 - .5)], least=at('bedroom', 'HOME', 1) - d1 + 1.6, y=.222)
+shot('bedroom', at('bedroom', 'LEVEL', 1) + .3, ['d1'], y=.222)
+# How it works: each step filmed in the game, with the call that does it named on screen.
+v = dur('m1')
+shot('bedroom', at('bedroom', 'RAYS') - .4, ['m1'], y=.222, speed=min(1, 11.6 / (v + .5)), over=[(code('k1', 'MeshTrackingManager', 'MeshResource.loadFromMeshAnchor()'), .3, v * .36), (code('k2', 'Scene.rayCast()  x 168', 'grouped by surface normal'), v * .40, 99)], game=0)
+v = dur('m2')
+shot('bedroom', at('bedroom', 'XRAY') - .3, ['m2'], y=.222, speed=max(.55, min(1.2, 7.3 / (v * .72))), over=[(code('k3', 'Scene.convexCast(sphere)', 'red: clips something, or no flat landing'), .3, v * .66), (code('k4', 'breadth-first search', 'shortest path = exactly 2 turns'), v * .72, 99)], game=0)
+v = dur('m3'); t2 = at('bedroom', 'TURN', 1)
+shot('bedroom', t2 - 1.2, ['m3'], least=5, y=.222, speed=min(1, (at('bedroom', 'HOME', 1) + 1.4 - t2 + 1.2) / (v + .4)), over=[(code('k5', 'PhysicsWorldComponent.gravity', 'turned to face the wall you pinched'), .3, v * .48), (code('k6', 'CollisionDetectionMode.CONTINUOUS'), v * .52, 99)])
+v = dur('m4'); t3 = at('bedroom', 'TURN', 3)
+shot('bedroom', t3 - .5, ['m4'], least=5, y=.222, speed=min(1, (at('bedroom', 'HOME', 2) + 1.2 - t3 + .5) / (v + .4)), over=[(code('k7', 'ShaderGraphMaterial', 'height = -dot(position, down) - floor', right=True), .3, v * .50), (code('k8', 'ShaderGraphMaterial', 'a line every 0.2 m of height', right=True), v * .54, 99)])
 e1 = at('bedroom', 'POURED') - 1.9
 shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
 v = dur('f1') + GAP + dur('f1b')
@@ -91,12 +104,6 @@ q = dur('f1') + GAP
 term = [(0, '$ pico-cli app launch com.downside.game', BONE), (q + .1, '$ pico-cli emulator input tap\n    --source eye_hand --x .737 --y .219', BONE), (q + 1.6, '$ adb logcat -s DOWNSIDE\nTURN 1 to ceiling\nREST (1.32,3.10,-3.32)\nplan (1.32,3.10,-3.31)  off by 0.004 m', EMBER),
         (q + 4.2, '$ python3 game/prove.py\nPASS  living room, 5 in a row, within 7.2 cm\nPASS  bedroom, 5 in a row, within 1.1 cm', GREEN)]
 shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'The agent playing, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
-v = dur('f2'); fix = [(0, '$ python3 game/prove.py', BONE), (v * .28, 'FAIL  bedroom_day\n      puzzles without a ring\n      after the first: 4', RED), (v * .60, '$ edit Puzzle.kt\n  tight landings before losing a ring', BONE), (v * .66, '$ python3 game/prove.py', BONE), (v * .72, 'PASS  bedroom_day\n      puzzles without a ring\n      after the first: 0', GREEN)]
-# Beside it: the bedroom as it was with no rings, filmed that day, then with the ring back.
-swap, ends = v * .72 + .1, v + .8; b0 = at('bedroom', 'TURN', 1) - .9
-run(['ffmpeg', '-v', 'error', '-y', '-ss', '10.9', '-t', '13.4', '-i', 'takes/ringless.mp4', '-ss', f'{b0:.3f}', '-t', f'{ends - swap + 1:.3f}', '-i', 'takes/bedroom.mp4', '-filter_complex',
-     f'[0:v]setpts=(PTS-STARTPTS)*{swap / 13.4:.4f},fps={FPS},scale={SIDE}:{SIDE},setsar=1,trim=0:{swap:.3f}[a];[1:v]setpts=PTS-STARTPTS,fps={FPS},scale={SIDE}:{SIDE},setsar=1[b];[a][b]concat=n=2[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', 'takes/_bug.mp4'])
-shot('', 0, ['f2'], stills=(terminal('tb', fix, 'It broke this, then caught it', lambda n: 'After: the ring is back' if n == len(fix) else 'Before: no rings'), [t for t, *_ in fix], '_bug', 0, 1.0), game=0)
 # The bug hunt: the marble's path as the game logged it, seen from the side, before and after the fix.
 def path(log):
     """(seconds, distance to the far wall, height) after the second turn, from a saved log."""
@@ -127,7 +134,7 @@ side = lambda n: "Side view, drawn from the game's log"
 v = dur('f3'); hunt = [(0, '$ python3 game/prove.py', BONE), (v * .08, 'FAIL  livingroom_day\n      4 solved, 1 failed\n      frame rate dipped to 26', RED), (v * .34, 'replay, nothing else running\n      3 runs, 0 failed', BONE), (v * .50, 'replay, machine under load\n      bug is back', RED), (v * .64, 'log position, speed, frame time\n      a slow stretch: marble leaves its path\n      rests 1.854 m from plan', EMBER)]
 replay('_thrown', 'trace-before.txt', v * .64, v + 1, RED, '1.85 m off')
 shot('', 0, ['f3'], stills=(terminal('tc', hunt, 'It retraced its steps', side), [t for t, *_ in hunt], '_thrown', 0, 1.0), game=0)
-v = dur('f4'); cure = [(0, 'cause\n  damping grew with the square of test speed,\n  so one long frame overshot', BONE), (v * .55, '$ edit Game.kt\n  scale damping right, soften on long frames', BONE), (v * .72, 'replay, frame rate down to 16\n      0 failed', GREEN), (v * .88, '$ python3 game/prove.py\nPASS  all four checks', GREEN)]
+v = dur('f4'); cure = [(0, 'cup pull, critically damped\n  a = 14 x - 7.5 v', BONE), (v * .22, 'at 3x speed the damping was scaled by 9,\nnot by 3:  67.5 per second\n  unstable when 67.5 dt > 2\n  so any frame over 30 ms', RED), (v * .56, '$ edit Game.kt\n  damp = min(7.5 * t, 0.5 / dt)', BONE), (v * .78, 'replay, frame rate down to 16\n      0 failed', GREEN), (v * .90, '$ python3 game/prove.py\nPASS  all four checks', GREEN)]
 replay('_landed', 'trace-after.txt', v * .60, v + 1, GREEN, 'in the cup')
 shot('', 0, ['f4'], stills=(terminal('td', cure, 'Then it fixed the cause', side), [t for t, *_ in cure], '_landed', 0, 1.0), game=0)
 k = at('dark', 'DARK')
@@ -146,20 +153,20 @@ def cut(s):
             for j in range(len(when) - 1): f.write(f"file '{os.path.basename(pics[j + 1])}'\nduration {when[j + 1] - when[j]:.3f}\n")
             f.write(f"file '{os.path.basename(pics[-1])}'\n")
         run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', txt, '-ss', str(frm), '-t', f'{n * fast + .5:.3f}', '-i', f'takes/{take}.mp4', '-filter_complex',
-             f"[0:v]fps={FPS}[a];[1:v]setpts=(PTS-STARTPTS)/{fast},fps={FPS},scale={SIDE}:{SIDE},eq=gamma={1.0 if take in ('_thrown', '_landed') else 1.2}[b];[a][b]overlay={W - SIDE - 80}:{(H - SIDE) // 2}:eof_action=repeat[v]", '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
+             f"[0:v]fps={FPS}[a];[1:v]setpts=(PTS-STARTPTS)/{fast},fps={FPS},scale={SIDE}:{SIDE},eq=gamma={1.0 if take in ('_thrown', '_landed') else 1.1}[b];[a][b]overlay={W - SIDE - 80}:{(H - SIDE) // 2}:eof_action=repeat[v]", '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
     pan = f"(ih-iw*9/16)*0+ih*({s['y']}+({s['y2']}-{s['y']})*min(1\\,max(0\\,(t-{n * .45 if s['pt'] is None else s['pt']:.2f})/1.4)))"
     if s['take'] == 'three':
         ins = sum((['-ss', str(t), '-t', f'{n + .2:.3f}', '-i', 'takes/windows.mp4'] for t in (5.6, A2 + .3, A3 + .3)), [])
         g = ''.join(f"[{j}:v]fps={FPS},crop=iw:iw*9/16:0:ih*{s['y']},scale={W}:{H},crop={W // 3}:{H}:{W // 3 * j}:0,setpts=PTS-STARTPTS[p{j}];" for j in range(3)) + '[p0][p1][p2]hstack=3,drawbox=x=639:w=3:h=ih:color=black@0.6:t=fill,drawbox=x=1279:w=3:h=ih:color=black@0.6:t=fill[v0]'; m = 3
     else:
         ins = ['-ss', f"{max(0, s['begin']):.3f}", '-t', f"{n * s['speed'] + .3:.3f}", '-i', f"takes/{s['take']}.mp4"]; m = 1
-        g = f"[0:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},crop=iw:iw*9/16:0:'{pan}',scale={W}:{H},eq=gamma={1.0 if s['take'] == 'windows' else 1.2}:saturation=1.08,tpad=stop_mode=clone:stop_duration=6[v0]"
+        g = f"[0:v]setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},crop=iw:iw*9/16:0:'{pan}',scale={W}:{H},eq=gamma={1.0 if s['take'] == 'windows' else 1.1}:saturation=1.08,tpad=stop_mode=clone:stop_duration=6[v0]"
     for j, (png, a, d) in enumerate(s['over']):
         b = min(a + d, n); ins += ['-loop', '1', '-t', f'{n:.3f}', '-i', png]; last = b >= n
         g += f";[{m + j}:v]format=rgba,fade=in:st={a:.2f}:d=0.25:alpha=1" + ('' if last else f",fade=out:st={b - .3:.2f}:d=0.3:alpha=1") + f"[o{j}];[v{j}][o{j}]overlay=format=auto[v{j + 1}]"
     z = len(s['over']); g += f";[v{z}]" + (f"fade=out:st={n - s['fade']:.2f}:d={s['fade']}" if s['fade'] else 'null') + '[v]'
     run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', g, '-map', '[v]', '-t', f'{n:.3f}', *enc]); return out
-with ThreadPoolExecutor(4) as ex: parts = list(ex.map(cut, shots))
+with ThreadPoolExecutor(int(os.environ.get("JOBS", 4))) as ex: parts = list(ex.map(cut, shots))
 
 # ---- sound --------------------------------------------------------------------------------------
 N = int((total + 1) * SR); talk, play = np.zeros(N), np.zeros(N); SND = {f[:-4]: pcm(f'../game/app/src/main/assets/audio/{f}') for f in os.listdir('../game/app/src/main/assets/audio')}

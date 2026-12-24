@@ -9,6 +9,7 @@ import com.pico.spatial.core.math.Vector3
 const val PULL = 1.62f
 private const val BREATH = 0.35f
 private const val SWEEP_TIME = 2.3f
+private const val TURN_DUSK = 0.68f
 
 /** Which way is down, and the sweep of height lines that shows it changing. */
 class Gravity(private val world: Entity, private val room: Room, private val look: ShaderGraphMaterial) {
@@ -85,7 +86,9 @@ class Gravity(private val world: Entity, private val room: Room, private val loo
     }
 
     fun tick(dt: Float) {
-        dusk += (duskGoal - dusk) * minOf(1f, dt * 1.6f)
+        // The room dims while it turns, so the height lines speak, then the light comes back.
+        val goal = if (turning) maxOf(duskGoal, TURN_DUSK) else duskGoal
+        dusk += (goal - dusk) * minOf(1f, dt * (if (turning) 5f else 1.1f))
         look.setParameter("Dusk", dusk)
         look.setParameter("Ink", minOf(1f, dusk * 2f))
         mark = maxOf(0.30f, mark - dt * 0.35f)

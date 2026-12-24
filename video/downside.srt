@@ -3,89 +3,93 @@
 This is a flat window, hanging in a living room.
 
 2
-00:00:03,183 --> 00:00:04,411
+00:00:02,883 --> 00:00:04,111
 Now it's in a bedroom.
 
 3
-00:00:05,016 --> 00:00:08,890
+00:00:04,416 --> 00:00:08,290
 And now it's in a museum. The window didn't even notice.
 
 4
-00:00:09,483 --> 00:00:15,583
-That's how a lot of headset apps treat your room. It's just a wallpaper that's in the back.
-
-5
-00:00:16,183 --> 00:00:19,948
+00:00:08,583 --> 00:00:12,348
 But your room is the one thing a headset has that a phone doesn't.
 
-6
-00:00:20,549 --> 00:00:22,589
+5
+00:00:12,650 --> 00:00:14,689
 So I made the room the game.
 
-7
-00:00:23,789 --> 00:00:25,402
+6
+00:00:15,889 --> 00:00:17,503
 Look at the ceiling, and pinch.
 
-8
-00:00:26,253 --> 00:00:27,327
+7
+00:00:18,353 --> 00:00:19,427
 Now the ceiling is the floor.
 
-9
-00:00:30,916 --> 00:00:34,430
+8
+00:00:23,016 --> 00:00:26,530
 Next one, the cup is dark, and the ring lights it.
 
-10
-00:00:34,710 --> 00:00:38,144
+9
+00:00:26,810 --> 00:00:30,244
 So the order matters. Ceiling first, and then the wall.
 
-11
-00:00:41,549 --> 00:00:44,525
+10
+00:00:33,683 --> 00:00:36,658
 Change the room now, and you get a different puzzle.
 
+11
+00:00:37,049 --> 00:00:47,811
+Here's how. The headset scans the room into a mesh. I cast 168 rays from your head, and group the hits by surface normal. Every big flat surface becomes a way to fall.
+
 12
-00:00:44,805 --> 00:00:56,657
-The game tests where the marble would land off each wall it scanned. Red ones miss, so they're out. And it keeps one path it knows works.
+00:00:48,216 --> 00:01:00,886
+Then it searches. From every landing, it sweeps a ball the size of the marble through the mesh. Red falls clip something, or have no flat spot to stop on. A breadth-first search keeps a path that takes exactly two turns.
 
 13
-00:01:01,183 --> 00:01:03,686
-Solve the third one, and you get fifty marbles.
+00:01:01,283 --> 00:01:10,563
+When you pinch, I change the gravity vector of the physics world. The marble uses continuous collision detection, so it doesn't slip through a wall between frames.
 
 14
-00:01:06,433 --> 00:01:09,645
-There's no goal here. Just tip the room over.
+00:01:10,950 --> 00:01:18,327
+The lines are a shader graph. Every pixel of your wall works out its height above the new floor, and draws a line every twenty centimeters.
 
 15
-00:01:17,716 --> 00:01:24,966
-I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line.
+00:01:18,716 --> 00:01:21,219
+Solve the third one, and you get fifty marbles.
 
 16
-00:01:25,246 --> 00:01:32,046
-It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
+00:01:23,966 --> 00:01:27,178
+There's no goal here. Just tip the room over.
 
 17
-00:01:32,450 --> 00:01:41,250
-When the marble got bigger, the rings disappeared from one room. So the agent added a check, watched it fail, and fixed the puzzle search.
+00:01:34,216 --> 00:01:41,466
+I had an AI agent build this in a closed loop. It writes the code, then plays the game through PICO's command line.
 
 18
-00:01:41,650 --> 00:01:52,925
-Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
+00:01:41,746 --> 00:01:48,546
+It looks, pinches, reads the logs, and measures how far each marble lands from where the game predicted.
 
 19
-00:01:53,316 --> 00:02:05,966
-The cause was the pull that eases the marble into the cup. It went unstable when a frame ran long. The agent fixed the math, then tested it again on even slower frames.
+00:01:48,950 --> 00:02:00,225
+Then a test run failed, so it retraced its steps. It replayed the game until the bug came back, logged the marble's path, and saw it get thrown almost two meters off course.
 
 20
-00:02:06,383 --> 00:02:08,611
-But it can't tell when something's confusing.
+00:02:00,616 --> 00:02:14,447
+The pull into the cup is a critically damped spring. At triple speed the damping was scaled wrong, so any frame over thirty milliseconds could throw the marble. The agent fixed the scaling, capped the force, and tested it again at sixteen frames a second.
 
 21
-00:02:08,891 --> 00:02:13,679
-I played it, and missed that the ring came first. The cup was already glowing.
+00:02:14,849 --> 00:02:17,077
+But it can't tell when something's confusing.
 
 22
-00:02:14,083 --> 00:02:18,945
-So now the cup stays dark, and if you skip the ring, it tells you why.
+00:02:17,357 --> 00:02:22,145
+I played it, and missed that the ring came first. The cup was already glowing.
 
 23
-00:02:20,033 --> 00:02:23,077
+00:02:22,549 --> 00:02:27,411
+So now the cup stays dark, and if you skip the ring, it tells you why.
+
+24
+00:02:28,499 --> 00:02:31,544
 Downside. Your room is the game.

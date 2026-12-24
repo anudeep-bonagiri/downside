@@ -29,7 +29,7 @@ private const val POUR_COUNT = 50
 private const val FREE_TIME = 16f
 /** How many of the tin light the room for real. The shader has a place for each. */
 private const val LAMPS = 15
-private const val DUSK = 0.52f
+private const val DUSK = 0.40f
 
 class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     val world = Entity().apply { setName("World") }
@@ -212,10 +212,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             val tries = listOf(6f, 13f).flatMap { far ->
                 wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> w.flatMap { listOf(Triple(far, WIDE_PATCH, it), Triple(far, PATCH, it)) } }
             }
-            for ((far, patch, wish) in tries) {
+            // Something new at full length first. Only when the room has nothing new may one of the last two come back.
+            for ((fresh, a) in tries.filter { it.third.first == turns && it.third.second >= 2 }.map { true to it } + tries.map { false to it }) {
+                val (far, patch, wish) = a
                 val (t, view) = wish
                 puzzles.patch = patch
-                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view)
+                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view, fresh)
                 if (found != null) break
             }
             val (let, p) = found ?: run {
@@ -373,7 +375,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 }
                 cup.root.enabled = false
                 say = "Three done. Here are fifty marbles."
-                gravity.duskGoal = 0.74f
+                gravity.duskGoal = 0.56f
                 pouring = 0.01f
                 free = true
                 later(FREE_TIME) { next() }
@@ -444,7 +446,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         xray.tick(dt)
         sparks.tick(dt, gravity.down)
         // The lines speak while the room turns, then step back and leave the marble the stage.
-        val goal = if (gravity.turning) 0.75f else if (free) 0.15f else 0.35f
+        val goal = if (gravity.turning) 1.15f else if (free) 0.15f else 0.45f
         loud += (goal - loud) * minOf(1f, dt * (if (goal > loud) 6f else 1.4f))
         shine += ((if (free) 1f else 0f) - shine) * minOf(1f, dt * 2f)
         room.lit = spill.isNotEmpty()
@@ -549,9 +551,22 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         return (a + ab * t - c).length()
     }
 
-    /** Debug view: draw what the puzzle search tried from here, and the path it kept. */
-    fun reveal() {
+    /** What the words must not cover. */
+    val matters: List<Vector3>
+        get() = puzzle?.let { p -> listOf(p.start, cupAt) + rings.filter { !it.taken }.map { it.at } } ?: emptyList()
+
+    /** True while the debug view is up, so the game's own words can wait. */
+    val explaining
+        get() = xray.on
+
+    /** Debug view for the video: the rays that found the flat faces, or the falls the search tried and the path it kept. */
+    fun reveal(what: String) {
         val z = puzzle ?: return
+        if (what == "rays") {
+            val hits = puzzles.rays(eye).map { (at, d) -> Leg(eye - Vector3(0f, 0.3f, 0f), at, d) to ways.indexOfFirst { Vector3.dot(it, d) > 0.985f } }
+            Log.i(TAG, "RAYS ${hits.size} hits, ${ways.size} faces")
+            return xray.rays(hits)
+        }
         // The search starts from many places in front of the player. Show the falls from two dozen of them.
         val others = puzzles.starts(eye, ahead, z.startDown).take(24).mapNotNull { puzzles.fall(it, z.startDown) }
         val all = (others.flatMap { puzzles.falls(it, z.startDown, ways, 1) } + puzzles.falls(z.start, z.startDown, ways)).shuffled()

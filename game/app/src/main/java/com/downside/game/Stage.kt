@@ -68,7 +68,7 @@ fun Stage() {
             hmd.latestData?.hmdPose?.let {
                 val ahead = it.rotation.rotateVector(Vector3(0f, 0f, -1f))
                 g.see(it.position, ahead, words.root.at)
-                words.tick(g.say, g.count, it.position, ahead, dt)
+                words.tick(if (g.explaining) "" else g.say, if (g.explaining) "" else g.count, it.position, ahead, dt, g.matters)
             }
             g.tick(dt)
             frames++
@@ -95,7 +95,7 @@ fun Stage() {
                     val x = i.getFloatExtra("x", 0.5f)
                     val y = i.getFloatExtra("y", 0.5f)
                     val dir = pose.rotation.rotateVector(Vector3((x - .5f) * 1.6f, (.5f - y) * 1.6f, -1f))
-                    if (i.hasExtra("reveal")) game?.reveal() else if (i.hasExtra("cheat")) game?.cheat() else if (i.hasExtra("auto")) game?.let { it.auto = i.getBooleanExtra("auto", false); it.gravity.tempo = i.getFloatExtra("tempo", 1f) } else game?.pinch(pose.position + dir)
+                    if (i.hasExtra("reveal")) game?.reveal(i.getStringExtra("reveal") ?: "falls") else if (i.hasExtra("cheat")) game?.cheat() else if (i.hasExtra("auto")) game?.let { it.auto = i.getBooleanExtra("auto", false); it.gravity.tempo = i.getFloatExtra("tempo", 1f) } else game?.pinch(pose.position + dir)
                 }
             }
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)

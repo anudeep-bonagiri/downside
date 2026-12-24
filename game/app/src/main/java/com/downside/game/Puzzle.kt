@@ -28,18 +28,23 @@ class Puzzles(private val room: Room) {
     private val seed = Random(System.nanoTime())
     var patch = WIDE_PATCH
 
-    /** The big flat faces of this room, as directions to fall in. */
-    fun ways(eye: Vector3): List<Vector3> {
-        val votes = ArrayList<Pair<Vector3, Float>>()
-        for (yaw in 0 until 360 step 15) for (pitch in listOf(-90, -50, -25, 0, 25, 50, 90)) {
+    /** 168 rays from the player's head: where each one hit, and which way a marble would fall to rest there. */
+    fun rays(eye: Vector3): List<Pair<Vector3, Vector3>> =
+        (0 until 360 step 15).flatMap { yaw -> listOf(-90, -50, -25, 0, 25, 50, 90).map { yaw to it } }.mapNotNull { (yaw, pitch) ->
             val a = Math.toRadians(yaw.toDouble())
             val b = Math.toRadians(pitch.toDouble())
             val d = Vector3((Math.cos(b) * Math.sin(a)).toFloat(), Math.sin(b).toFloat(), (-Math.cos(b) * Math.cos(a)).toFloat())
-            val hit = room.cast(eye, d) ?: continue
-            var n = hit.normal.normalize()
-            if (Vector3.dot(n, d) > 0f) n = n * -1f
-            val at = votes.indexOfFirst { Vector3.dot(it.first, n * -1f) > 0.985f }
-            if (at < 0) votes.add(n * -1f to 1f) else votes[at] = votes[at].first to votes[at].second + 1f
+            val hit = room.cast(eye, d) ?: return@mapNotNull null
+            val n = hit.normal.normalize()
+            hit.position to if (Vector3.dot(n, d) > 0f) n else n * -1f
+        }
+
+    /** The big flat faces of this room, as directions to fall in: the rays grouped by the normal they hit. */
+    fun ways(eye: Vector3): List<Vector3> {
+        val votes = ArrayList<Pair<Vector3, Float>>()
+        for ((_, d) in rays(eye)) {
+            val at = votes.indexOfFirst { Vector3.dot(it.first, d) > 0.985f }
+            if (at < 0) votes.add(d to 1f) else votes[at] = votes[at].first to votes[at].second + 1f
         }
         return votes.filter { it.second >= 4f }.sortedByDescending { it.second }.take(8).map { it.first }
     }
@@ -143,7 +148,7 @@ class Puzzles(private val room: Room) {
         ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
 
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
-    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int): Pair<Vector3, Puzzle>? {
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int, fresh: Boolean): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -99f
         val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, WORDS_LOW, 0f)).normalize()
@@ -152,6 +157,7 @@ class Puzzles(private val room: Room) {
             val from = fall(let, down) ?: continue
             for (s in reach(from, down, eye, ways, turns, far)) {
                 if (!seen(eye, s.at)) continue
+                if (fresh && avoid.take(2).any { (it.to - s.at).length() < 0.8f && (it.from - from).length() < 0.6f && Vector3.dot(it.down, s.path.first().down) > 0.95f }) continue
                 if (inView >= 1 && !framed(eye, ahead, s.at) || inView >= 2 && !framed(eye, ahead, from)) continue
                 if (inView >= 3 && !(framed(eye, ahead, s.at, true) && framed(eye, ahead, from, true))) continue
                 val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
