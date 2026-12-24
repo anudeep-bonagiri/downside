@@ -113,6 +113,7 @@ def normal(m, space='world'): return m.node('ND_normal_vector3', 'vector3', spac
 
 
 LAMPS = 15
+HERO = 0.09          # the marble, same as in Marble.kt
 
 
 def contour():
@@ -141,7 +142,7 @@ def contour():
             w = g / step                             # one pixel, in steps
             fade = 1.0 - smooth(w, 0.22, 0.5)        # too dense to read: let go
             return (1.0 - smooth(f, w * width, w * (width + 1.0))) * fade
-        return h, maxf(line(0.1, 0.35) * 0.42, line(0.5, 0.9)) * steep
+        return h, maxf(line(0.2, 0.35) * 0.42, line(1.0, 0.9)) * steep
 
     ho, lo = lines(old, old0, 0.0)
     d = dist(P, org)
@@ -181,7 +182,7 @@ def contour():
     b = dist(P, beacon)
     w = (fract(b / 0.30 - m.node('ND_time_float', 'float') * 0.45) - 0.5) / 0.07
     call = expf(w * w * -1.0) * expf(b * -2.4) * smooth(b, 0.07, 0.12) * bon
-    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.60 + trail * 0.10) * (1.0 - behind_words * 0.92) + floor + stamp + shell * 0.16 + call * 0.8) * ink)
+    a_line = clamp((L * (trail * 1.5 + 1.0) + (crest * 0.42 + trail * 0.10) * (1.0 - behind_words * 0.92) + floor + stamp + shell * 0.16 + call * 0.8) * ink)
     # The marble and the cup are lamps: near them the dusk lifts and the real room shows, warmed.
     n = norm(m.node('ND_crossproduct_vector3', 'vector3', in1=ddx(P), in2=ddy(P)))       # the true face, whatever the scan says
     def pool(at, reach, on):
@@ -190,7 +191,7 @@ def contour():
         facing = absv(dot(n, to / r)) * 0.7 + 0.3
         return facing * on / (1.0 + (r / reach) * (r / reach) * 2.0)
     light = clamp(pool(lamp, 0.95, lon) + pool(beacon, 0.75, bon))
-    touch = smooth(dist(P, lamp), 0.066 * 0.95, 0.066 * 1.75) * 0.8 + 0.2      # a dark spot where glass meets wall
+    touch = smooth(dist(P, lamp), HERO * 0.95, HERO * 1.75) * 0.8 + 0.2      # a dark spot where glass meets wall
     dark = 1.0 - (1.0 - dusk * (1.0 - light * 0.9)) * touch
     warm = light * 0.20 * ink * touch
     under = 1.0 - (1.0 - dark) * (1.0 - warm)

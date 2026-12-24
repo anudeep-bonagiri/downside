@@ -191,7 +191,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n10_add.outputs:out>
-            float inputs:in2 = 0.1
+            float inputs:in2 = 0.2
             float outputs:out
         }
 
@@ -229,7 +229,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n16_add.outputs:out>
-            float inputs:in2 = 0.1
+            float inputs:in2 = 0.2
             float outputs:out
         }
 
@@ -303,7 +303,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n10_add.outputs:out>
-            float inputs:in2 = 0.5
+            float inputs:in2 = 1.0
             float outputs:out
         }
 
@@ -341,7 +341,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n16_add.outputs:out>
-            float inputs:in2 = 0.5
+            float inputs:in2 = 1.0
             float outputs:out
         }
 
@@ -586,7 +586,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n60_add.outputs:out>
-            float inputs:in2 = 0.1
+            float inputs:in2 = 0.2
             float outputs:out
         }
 
@@ -624,7 +624,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n66_add.outputs:out>
-            float inputs:in2 = 0.1
+            float inputs:in2 = 0.2
             float outputs:out
         }
 
@@ -698,7 +698,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n60_add.outputs:out>
-            float inputs:in2 = 0.5
+            float inputs:in2 = 1.0
             float outputs:out
         }
 
@@ -736,7 +736,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_divide_float"
             float inputs:in1.connect = </Root/Contour/n66_add.outputs:out>
-            float inputs:in2 = 0.5
+            float inputs:in2 = 1.0
             float outputs:out
         }
 
@@ -2345,7 +2345,7 @@ def Xform "Root"
         {
             uniform token info:id = "ND_multiply_float"
             float inputs:in1.connect = </Root/Contour/n149_exp.outputs:out>
-            float inputs:in2 = 0.6
+            float inputs:in2 = 0.42
             float outputs:out
         }
 
@@ -2718,8 +2718,8 @@ def Xform "Root"
         {
             uniform token info:id = "ND_smoothstep_float"
             float inputs:in.connect = </Root/Contour/n105_distance.outputs:out>
-            float inputs:low = 0.0627
-            float inputs:high = 0.1155
+            float inputs:low = 0.08549999999999999
+            float inputs:high = 0.1575
             float outputs:out
         }
 

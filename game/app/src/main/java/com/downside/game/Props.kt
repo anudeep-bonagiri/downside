@@ -124,17 +124,20 @@ class Cup(looks: Looks) {
             addChild(ModelEntity(lathe(listOf(0.047f to 0.0165f, 0.0005f to 0.0170f)), well))
             addChild(glow)
         }
+    /** Below about 0.2 the cup reads as switched off. */
     var warmth = 0.35f
     private var now = 0f
 
     fun tick(dt: Float) {
         now += (warmth - now) * minOf(1f, dt * 5f)
         light.setParameter("Power", now)
+        val lit = (now / 0.5f).coerceIn(0.10f, 1f)
+        well.setBaseColor(Color4(lit, 0.55f * lit, 0.18f * lit, 1f))
         glow.put(scale = 0.75f + now * 0.8f)
     }
 }
 
-const val RING = 0.25f
+const val RING = 0.30f
 
 /** A round bar bent into a circle. */
 private fun hoopMesh(bar: Float = 0.007f): MeshResource =
@@ -152,6 +155,12 @@ class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: En
 
     private var age = 0f
     private var gone = 0f
+    private var flare = 0f
+
+    /** Look at me: for when the marble reached the cup without coming through here. */
+    fun call() {
+        flare = 1f
+    }
 
     init {
         root.put(at, upTo(along), 0.01f)
@@ -166,7 +175,10 @@ class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: En
         age += dt
         if (!taken) {
             val s = minOf(1f, age * 2.5f)
-            root.put(scale = s * s * (3f - 2f * s))
+            flare = maxOf(0f, flare - dt * 0.5f)
+            val beat = 0.5f + 0.5f * sin(age * 3.4f)
+            root.put(scale = s * s * (3f - 2f * s) * (1f + 0.22f * flare * beat))
+            light.setParameter("Power", 0.45f + 0.35f * beat + 1.2f * flare)
         } else if (gone < 1f) {
             gone = minOf(1f, gone + dt * 2.2f)
             root.put(scale = 1f + gone * 1.4f)
@@ -179,7 +191,7 @@ class Ring(looks: Looks, val at: Vector3, along: Vector3, private val parent: En
     fun remove() = root.destroy()
 }
 
-/** For the first puzzle only: small lights running from the marble to the cup, to show what is wanted. */
+/** While something is new: small lights running along the next fall, to show what is wanted. */
 class Hint(looks: Looks, parent: Entity) {
     private val look = looks.halo(Color3(1f, 0.72f, 0.36f), 0.9f)
     private val mesh = MeshResource.createSphere(0.045f)
@@ -300,7 +312,7 @@ class Dust(looks: Looks, parent: Entity) {
 /** Light left behind by a falling marble. */
 class Trail(looks: Looks, parent: Entity) {
     private val look = looks.halo(Color3(1f, 0.52f, 0.14f), 0.85f)
-    private val mesh = MeshResource.createSphere(0.075f)
+    private val mesh = MeshResource.createSphere(0.10f)
     private val beads = List(40) { ModelEntity(mesh, look).put(Vector3(0f, -50f, 0f)).also(parent::addChild) }
     private val path = ArrayDeque<Vector3>()
 

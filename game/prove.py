@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play the real game on the running emulator and check it.
-Two rooms solved by autoplay, then level 1 solved with a real gaze and pinch. Takes about two minutes."""
+Two rooms solved by autoplay, then level 1 solved with a real gaze and pinch, then the cup reached without its ring. Takes about two minutes."""
 import os, re, subprocess, sys, time
 A = [os.path.expanduser('~/Library/Android/sdk/platform-tools/adb'), '-s', 'emulator-5554']; APP = 'com.downside.game'
 adb = lambda *a: subprocess.run(A + list(a), capture_output=True, text=True).stdout
@@ -27,10 +27,11 @@ for room in ('livingroom_day', 'bedroom_day'):
     L = log(); homes = [l for l in L if l.startswith('HOME')]; best = [l for l in homes if (m := re.search(r'used (\d+) best (\d+)', l)) and m[1] == m[2]]
     off, air = ([float(re.search(w + r' (-?[\d.]+)', l)[1]) for l in L if l.startswith('REST')] for w in ('off', 'gap')); fps = [int(l.split()[1]) for l in L if l.startswith('FPS')]
     again = sum(l.startswith('AGAIN') for l in L); crash = 'FATAL' in adb('logcat', '-d', '-b', 'crash') and APP in adb('logcat', '-d', '-b', 'crash')
-    check(room, ok and len(homes) >= WANT and len(best) == len(homes) and not again and not crash and off and max(air) < .02,
+    ringless = [l.split()[1] for l in L if l.startswith('LEVEL') and ' rings 0' in l and not l.startswith('LEVEL 1 ')]
+    check(room, ok and not ringless and len(homes) >= WANT and len(best) == len(homes) and not again and not crash and off and max(air) < .02,
           f'{len(homes)} puzzles in a row solved in {took:.0f} s at triple speed with the planned answer, {again} failed, landings at most {max(off or [0])*100:.1f} cm off plan and {max(air or [0])*100:.1f} cm off the surface, '
           f'{sum("POURED" in l for l in L)} pours of 50, frame rate {min(fps)} to {max(fps)}, '
-          f'{len({re.search("rests (.*) answer", l)[1] for l in L if l.startswith("LEVEL")})} different of {sum(l.startswith("LEVEL") for l in L)}')
+          f'{len({re.search("rests (.*) answer", l)[1] for l in L if l.startswith("LEVEL")})} different of {sum(l.startswith("LEVEL") for l in L)}, without a ring after the first: {len(ringless)}')
 
 start('bedroom_day'); tap(.5, .97)           # before the puzzle starts, only to park the gaze on the floor
 until('LEVEL 1', 10); time.sleep(1.5)
@@ -39,4 +40,6 @@ x, y = .5 + c[0] / -c[2] / 1.6, .5 - (c[1] - 1.65) / -c[2] / 1.6
 tap(x, y); time.sleep(.6); tap(x, y)         # the emulator uses the old gaze for the first pinch
 won = until('HOME level 1', 8); turns = [l for l in log() if l.startswith('TURN')]
 check('real gaze and pinch solves level 1', won, (turns[-1] if turns else 'no turn seen')[:70])
+until('LEVEL 2', 12); time.sleep(2); adb('shell', 'am', 'broadcast', '-a', 'com.downside.PINCH', '--ez', 'cheat', 'true')
+dark = until('DARK', 9); check('a marble in the cup without the ring is told why', dark and not any(l.startswith('HOME level 2') for l in log())); pico('capture', 'screenshot', '--out', 'shots/dark.png', '--replace')
 sys.exit(bad > 0)

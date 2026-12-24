@@ -8,8 +8,9 @@ import kotlinx.coroutines.yield
 /** One straight fall: turn [down], leave [from], come to rest at [to]. */
 class Leg(val from: Vector3, val to: Vector3, val down: Vector3)
 
-/** How far around a landing must be flat. */
-private const val PATCH = 0.115f
+/** How far around a landing must be flat: what we would like, and what will do. */
+const val WIDE_PATCH = 0.135f
+const val PATCH = 0.115f
 
 class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) {
     val start = legs.first().from
@@ -25,6 +26,7 @@ class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) 
  */
 class Puzzles(private val room: Room) {
     private val seed = Random(System.nanoTime())
+    var patch = WIDE_PATCH
 
     /** The big flat faces of this room, as directions to fall in. */
     fun ways(eye: Vector3): List<Vector3> {
@@ -55,8 +57,8 @@ class Puzzles(private val room: Room) {
             // It needs a flat patch to stop on, not the rim of a picture frame. Walls beside it are fine.
             val land = hit.position - d * HERO
             val beside = room.cast(land, o)?.distance ?: 9f
-            if (beside > PATCH) {
-                val wide = room.cast(land + o * PATCH, d) ?: return null
+            if (beside > patch) {
+                val wide = room.cast(land + o * patch, d) ?: return null
                 if (abs(wide.distance - HERO) > 0.015f) return null
             }
         }
@@ -110,7 +112,7 @@ class Puzzles(private val room: Room) {
             val p = eye + f * far + side * (x * far) - Vector3(0f, 0.1f, 0f)
             if (seen(eye, p) && fall(p, down) != null) out.add(p)
         }
-        return out.shuffled(seed).take(24)
+        return out.shuffled(seed).take(48)
     }
 
     /** Within about 40 degrees of where the player is facing. */

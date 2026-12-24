@@ -60,6 +60,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val rings = ArrayList<Ring>()
     private val spill = ArrayList<Entity>()
     private var level = 0
+    /** The player has solved a puzzle with a ring in it, so the rule needs no more explaining. */
+    private var ringed = false
     /** The last few puzzles, each as start, cup and first move. */
     private val recent = ArrayDeque<Leg>()
     private var letGo = Vector3.ZERO
@@ -129,6 +131,13 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         gravity.duskGoal = DUSK
         later(2.2f) { next() }
         say = ""
+        count = ""
+    }
+
+    /** Nothing scanned after a few seconds. Say what to do rather than wait in the dark. */
+    fun lostRoom() {
+        say = "I can't see a room yet"
+        count = "Emulator: restart it. Headset: scan your room"
     }
 
     private fun later(t: Float, what: () -> Unit) {
@@ -197,10 +206,16 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             // Near first. A hall or a courtyard has nothing near, so then look further.
             // And in view first: a cup behind the player is a puzzle nobody asked for.
             // The right length with cup and marble in view, then only the cup in view, then shorter, then anything.
+            // Roomy landings first, tight ones before giving up a turn: a puzzle without its ring is a lesser puzzle.
             val wishes = listOf(turns to 2, turns to 1) + (turns - 1 downTo 1).flatMap { listOf(it to 2, it to 1) } + (turns downTo 1).map { it to 0 }
-            search@ for (far in listOf(6f, 13f)) for ((t, view) in wishes) {
+            val tries = listOf(6f, 13f).flatMap { far ->
+                wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> listOf(WIDE_PATCH, PATCH).flatMap { room -> w.map { Triple(far, room, it) } } }
+            }
+            for ((far, patch, wish) in tries) {
+                val (t, view) = wish
+                puzzles.patch = patch
                 found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view)
-                if (found != null) break@search
+                if (found != null) break
             }
             val (let, p) = found ?: run {
                 Log.i(TAG, "NO PUZZLE down ${gravity.down.s()} ${puzzles.why(eye, ahead, gravity.down, ways)}")
@@ -229,9 +244,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         cupAt = clear(p.cup)
         cup.root.put(cupAt + p.cup.down * HERO, upTo(p.cup.down * -1f), HERO / 0.03f)
         cup.root.enabled = true
-        cup.warmth = if (rings.isEmpty()) 0.55f else 0.15f
+        cup.warmth = if (rings.isEmpty()) 0.55f else 0.03f
         contour.setParameter("Beacon", cupAt - p.cup.down * 0.05f)
-        contour.setParameter("BeaconOn", 1f)
+        contour.setParameter("BeaconOn", if (rings.isEmpty()) 1f else 0.12f)
         still = 0f
         tell()
     }
@@ -262,6 +277,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
     }
 
+    private val teaching
+        get() = level == 1 || rings.isNotEmpty() && !ringed
+
     private fun tell() {
         val left = rings.count { !it.taken }
         val away = away(cupAt)
@@ -269,11 +287,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             when {
                 away != null && used == 0 -> "The cup is $away"
                 level == 1 && used == 0 -> "Get the marble into the cup"
-                rings.size == 1 && level <= 3 && used == 0 -> "Drop it through the ring, then into the cup"
+                left > 0 && !ringed -> "Drop it through the ring to light the cup"
+                left == 0 && rings.isNotEmpty() && !ringed -> "The cup is lit. Drop it in"
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
             }
-        count = if (level == 1 && used == 0 && away == null) "Look at the ${face(puzzle?.cup?.down)} and pinch" else if (flips == 1) "1 turn left" else "$flips turns left"
+        count = if (teaching && used == 0 && away == null) "Look at the ${face(puzzle?.legs?.first()?.down)} and pinch" else if (flips == 1) "1 turn left" else "$flips turns left"
     }
 
     /** The player pinched a surface at [at]. */
@@ -317,7 +336,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
     private fun again() {
         val p = puzzle ?: return
-        say = "Out of turns. From the top."
+        say = if (rings.any { !it.taken }) "The ring comes first. From the top." else "Out of turns. From the top."
         count = ""
         Log.i(TAG, "AGAIN level $level marble ${hero?.at?.s()} cup ${cupAt.s()} rings ${rings.map { it.taken }}")
         later(1.4f) {
@@ -331,6 +350,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private fun home() {
         val p = puzzle ?: return
         puzzle = null
+        if (rings.isNotEmpty()) ringed = true
         cup.warmth = 1.5f
         hero?.components?.set(PhysicsForceComponent(Vector3.ZERO, Vector3.ZERO))
         pulling = false
@@ -422,7 +442,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         thread.tick(dt)
         sparks.tick(dt, gravity.down)
         // The lines speak while the room turns, then step back and leave the marble the stage.
-        val goal = if (gravity.turning) 1f else if (free) 0.15f else 0.40f
+        val goal = if (gravity.turning) 0.75f else if (free) 0.15f else 0.35f
         loud += (goal - loud) * minOf(1f, dt * (if (goal > loud) 6f else 1.4f))
         shine += ((if (free) 1f else 0f) - shine) * minOf(1f, dt * 2f)
         room.lit = spill.isNotEmpty()
@@ -453,7 +473,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             sparks.burst(r.at, gravity.down, 14, 0.9f, 0.9f)
             val got = rings.count { it.taken }
             sound.play("ring${minOf(3, got)}", r.at, 0.9f)
-            cup.warmth = 0.15f + 0.4f * got / rings.size
+            // The light goes from the ring to the cup, so one is seen to switch on the other.
+            thread.pull(r.at, cupAt)
+            if (got == rings.size) {
+                cup.warmth = 0.7f
+                contour.setParameter("BeaconOn", 1f)
+            }
             Log.i(TAG, "RING $got of ${rings.size}")
             tell()
         }
@@ -461,7 +486,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
         if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
             ways.filter { Vector3.dot(it, gravity.down) < 0.9f && (Vector3.dot(it, ahead) > 0.7f || abs(it.y) > 0.9f) }.maxByOrNull { it.y - 0.5f * it.z * ahead.z }?.let { turn(it, room.cast(eye + ahead * 1.6f, it)?.position ?: (eye + it * 2f)) }
-        hint.tick(dt, if (level == 1 && used == 0 && puzzle != null) p else null, cupAt)
+        val leg = puzzle?.legs?.getOrNull(used)
+        hint.tick(dt, if (teaching && leg != null && !gravity.turning && fast < 0.05f && (p - leg.from).length() < 0.25f) p else null, leg?.to ?: cupAt)
         val z = puzzle ?: return
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
@@ -482,6 +508,11 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
         pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f gap %.3f".format((p - it.to).length(), gap(p))) }
+        if (still > 0.4f && still - dt <= 0.4f && rings.any { !it.taken } && (p - cupAt).length() < 0.35f) {
+            say = "The cup is dark. Through the ring first"
+            rings.filter { !it.taken }.forEach { it.call() }
+            Log.i(TAG, "DARK cup reached with ${rings.count { !it.taken }} rings left")
+        }
         val lost = (p - eye).length() > 14f
         if (used == 0 && still > 0.5f && (p - z.start).length() > 0.12f) {
             // It did not settle where the plan says. Quietly pick another puzzle.
@@ -509,6 +540,15 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val l = Vector3.dot(ab, ab)
         val t = if (l < 1e-9f) 0f else (Vector3.dot(c - a, ab) / l).coerceIn(0f, 1f)
         return (a + ab * t - c).length()
+    }
+
+    /** Test hook: put the marble in the cup without going through any ring. */
+    fun cheat() {
+        val z = puzzle ?: return
+        used++
+        flips--
+        gravity.turn(z.cup.down, z.cup.to, z.cup.to)
+        later(2f) { drop(cupAt - z.cup.down * 0.3f) }
     }
 
     fun stop() {
