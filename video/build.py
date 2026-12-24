@@ -15,8 +15,18 @@ def voice(k):
     own = f'voice/{k}.wav'
     if not os.path.exists(own):
         os.makedirs('build/say', exist_ok=True); own = f'build/say/{k}.aiff'; run(['say', '-v', os.environ.get('VOICE', 'Samantha'), '-r', '178', '-o', own, L[k]])
-    a = pcm(own, ['-af', 'highpass=f=70,loudnorm=I=-17:TP=-2']); loud = np.where(np.abs(a) > .015)[0]
-    return a[max(0, loud[0] - 1500):loud[-1] + 4000]
+    a = pcm(own, ['-af', 'highpass=f=70,loudnorm=I=-17:TP=-2']); n = SR // 100
+    e = np.array([np.sqrt((a[i:i + n] ** 2).mean()) for i in range(0, len(a) - n, n)]); talk = e > np.percentile(e, 95) * .07
+    # Keep 80 ms before a word and 140 ms after it. A longer pause is cut to a natural breath; no word is touched.
+    keep = np.array([talk[max(0, i - 14):i + 9].any() for i in range(len(e))]); on = np.where(keep)[0]; out, i = [], on[0]
+    while i <= on[-1]:
+        j = i
+        while j <= on[-1] and keep[j] == keep[i]: j += 1
+        bit = a[i * n:j * n].copy()
+        if keep[i]: f = min(240, len(bit) // 2); bit[:f] *= np.linspace(0, 1, f); bit[-f:] *= np.linspace(1, 0, f)
+        else: bit = np.zeros(min(len(bit), int(.10 * SR)), np.float32)
+        out.append(bit); i = j
+    return np.concatenate(out)
 VO = {k: voice(k) for k in L}; dur = lambda k: len(VO[k]) / SR; mine = sum(os.path.exists(f'voice/{k}.wav') for k in L)
 F = lambda size, heavy=False: ImageFont.truetype('/System/Library/Fonts/Avenir Next.ttc', size, index=2 if heavy else 5)
 MONO = lambda s: ImageFont.truetype('/System/Library/Fonts/Menlo.ttc', s)
@@ -90,21 +100,21 @@ shot('living', c1 - min(pre, 5.0), ['c1', 'c2'], least=min(pre, 5.0) + (c2 - c1)
 shot('bedroom', at('bedroom', 'LEVEL', 1) + .3, ['d1'], y=.222)
 # How it works: each step filmed in the game, with the call that does it named on screen.
 v = dur('m1')
-m = at('bedroom', 'MESH'); size = next(r for t, k, r in EV['bedroom'] if k == 'MESH').split(); cut1 = v * .36       # "... into a mesh." | "I cast 168 rays ..."
+m = at('bedroom', 'MESH'); size = next(r for t, k, r in EV['bedroom'] if k == 'MESH').split(); cut1 = v * .26       # "... into a mesh." | "I cast 168 rays ..."
 shot('bedroom', m - .5, ['m1'], only=cut1, y=.30, speed=min(1, 6.6 / cut1), over=[(code('k1', 'MeshTrackingManager', f'{size[0]} pieces, {int(size[2]):,} triangles'), .3, 99)], game=0)
-shot('bedroom', at('bedroom', 'RAYS') - .1, [], only=v + .15 + .25 - cut1, y=.222, speed=min(1, 11.6 / (v - cut1 + .5)), over=[(code('k2', 'Scene.rayCast()  x 168, all around you', 'one colour = one surface normal'), .1, 99)], game=0)
+shot('bedroom', at('bedroom', 'RAYS') + .1, [], only=v + .15 + .25 - cut1, y=.222, speed=min(1, 11.6 / (v - cut1 + .5)), over=[(code('k2', 'Scene.rayCast()  x 168, all around you', 'one colour = one surface normal'), .1, 99)], game=0)
 v = dur('m2')
 shot('bedroom', at('bedroom', 'XRAY') - .3, ['m2'], y=.222, speed=max(.55, min(1.2, 7.3 / (v * .72))), over=[(code('k3', 'Scene.convexCast(sphere)', 'red: clips something, or no flat landing'), .3, v * .66), (code('k4', 'breadth-first search', 'shortest path = exactly 2 turns'), v * .72, 99)], game=0)
 v = dur('m3'); t2 = at('bedroom', 'TURN', 1)
-shot('bedroom', t2 - 1.2, ['m3'], least=5, y=.222, speed=min(1, (at('bedroom', 'HOME', 1) + 1.4 - t2 + 1.2) / (v + .4)), over=[(code('k5', 'PhysicsWorldComponent.gravity', 'turned to face the wall you pinched'), .3, v * .48), (code('k6', 'CollisionDetectionMode.CONTINUOUS', 'test: 130 hard throws at a corner, 0 got out'), v * .52, 99)])
+shot('bedroom', t2 - 1.2, ['m3'], least=5, y=.222, speed=min(1, (at('bedroom', 'HOME', 1) + 1.4 - t2 + 1.2) / (v + .4)), over=[(code('k5', 'PhysicsWorldComponent.gravity', 'turned to face the wall you pinched'), .3, v * .34), (code('k6', 'CollisionDetectionMode.CONTINUOUS', 'test: 130 hard throws at a corner, 0 got out'), v * .37, 99)])
 v = dur('m4'); t3 = at('bedroom', 'TURN', 3)
-shot('bedroom', t3 - .5, ['m4'], least=5, y=.222, speed=min(1, (at('bedroom', 'HOME', 2) + 1.2 - t3 + .5) / (v + .4)), over=[(code('k7', 'ShaderGraphMaterial', 'height = -dot(position, down) - floor', right=True), .3, v * .50), (code('k8', 'ShaderGraphMaterial', 'a line every 0.2 m of height', right=True), v * .54, 99)])
+shot('bedroom', t3 - .5, ['m4'], least=5, y=.222, speed=min(1, (at('bedroom', 'HOME', 2) + 1.2 - t3 + .5) / (v + .4)), over=[(code('k7', 'ShaderGraphMaterial', 'height = -dot(position, down) - floor', right=True), .3, v * .64), (code('k8', 'ShaderGraphMaterial', 'a line every 0.2 m of height', right=True), v * .68, 99)])
 e1 = at('bedroom', 'POURED') - 1.9
 shot('bedroom', e1, ['e1', ('e2', 5.4)], least=at('bedroom', 'SLOSH', 1) - e1 + 4.2, y=.215, y2=.05, pt=at('bedroom', 'SLOSH') - e1 + .3)
 v = dur('f1') + GAP + dur('f1b')
 q = dur('f1') + GAP
 term = [(0, 'Puzzle.kt\n+ val ball = room.sweep(p, d) ?: return null', GREEN), (dur('f1') * .42, '$ pico-cli app launch com.downside.game', BONE), (q + .1, '$ pico-cli emulator input tap\n    --source eye_hand --x .737 --y .219', BONE), (q + 1.6, '$ adb logcat -s DOWNSIDE\nTURN 1 to ceiling\nREST (1.32,3.10,-3.32)\nplan (1.32,3.10,-3.31)  off by 0.004 m', EMBER),
-        (q + 4.2, '$ python3 game/prove.py\nPASS  living room, 5 in a row, within 7.2 cm\nPASS  bedroom, 5 in a row, within 1.1 cm', GREEN)]
+        (q + 4.2, '$ python3 game/prove.py\nPASS  living room, 5 in a row, within 7.6 cm\nPASS  bedroom, 5 in a row, within 7.6 cm', GREEN)]
 shot('', 0, ['f1', 'f1b'], stills=(terminal('ta', term, 'The agent plays its own game', lambda n: 'The agent playing, 3x speed'), [t for t, *_ in term], 'living', at('living', 'LEVEL', 0), 3.0), game=0)
 # The bug hunt: the marble's path as the game logged it, seen from the side, before and after the fix.
 def path(log):
