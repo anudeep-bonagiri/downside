@@ -273,7 +273,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
             }
-        count = if (level == 1 && used == 0 && away == null) "Pinch the ${face(puzzle?.cup?.down)} behind it" else if (flips == 1) "1 turn left" else "$flips turns left"
+        count = if (level == 1 && used == 0 && away == null) "Look at the ${face(puzzle?.cup?.down)} and pinch" else if (flips == 1) "1 turn left" else "$flips turns left"
     }
 
     /** The player pinched a surface at [at]. */
@@ -351,7 +351,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                     gravity.turn(floor, under, eye)
                 }
                 cup.root.enabled = false
-                say = "Three done. Have the whole tin."
+                say = "Three done. Here are fifty marbles."
                 gravity.duskGoal = 0.90f
                 pouring = 0.01f
                 free = true
