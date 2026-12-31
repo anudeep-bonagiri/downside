@@ -92,6 +92,66 @@ class Puzzles(private val room: Room) {
         return hit.distance > to.length() - 0.12f
     }
 
+    /** The ways the search may turn the room. Null means any of them. */
+    var moves: List<Vector3>? = null
+
+    /**
+     * For each way to fall, the spots in view that turn the room that way when pinched.
+     * A spot counts only when the spots all around it turn the room the same way, so a gaze a few degrees off still works.
+     */
+    fun open(eye: Vector3, ahead: Vector3, ways: List<Vector3>): Map<Vector3, List<Vector3>> {
+        val right = Vector3.cross(ahead, Vector3(0f, 1f, 0f)).normalize()
+        val up = Vector3.cross(right, ahead)
+        val n = 21
+        val at = arrayOfNulls<Vector3>(n * n)
+        val way = IntArray(n * n) { -1 }
+        for (j in 0 until n) for (i in 0 until n) {
+            val d = (ahead + right * ((i - n / 2) * 0.072f) + up * ((j - n / 2) * 0.072f)).normalize()
+            val hit = room.cast(eye, d) ?: continue
+            val into = hit.normal.normalize().let { if (Vector3.dot(it, d) > 0f) it else it * -1f }
+            at[j * n + i] = hit.position
+            way[j * n + i] = ways.indexOfFirst { Vector3.dot(it, into) > 0.97f }
+        }
+        val out = HashMap<Vector3, ArrayList<Vector3>>()
+        for (j in 1 until n - 1) for (i in 1 until n - 1) {
+            val w = way[j * n + i]
+            if (w < 0) continue
+            if ((-1..1).any { b -> (-1..1).any { a -> way[(j + b) * n + i + a] != w } }) continue
+            out.getOrPut(ways[w]) { ArrayList() }.add(at[j * n + i]!!)
+        }
+        return out
+    }
+
+    /** The spot to look at for one fall: near where the marble will land, and not behind anything in [keep] or the words. */
+    fun look(eye: Vector3, spots: List<Vector3>, leg: Leg, keep: List<Vector3>, words: Vector3): Vector3? {
+        val goal = leg.to + leg.down * HERO
+        val free = spots.filter { s ->
+            val d = (s - eye).normalize()
+            Vector3.dot(d, words) < 0.955f && keep.none { c ->
+                val t = Vector3.dot(c - eye, d)
+                t > 0f && (eye + d * t - c).length() < 0.22f
+            }
+        }
+        val near = free.ifEmpty { spots }.sortedBy { (it - goal).length() }
+        return near.firstOrNull { solid(eye, it, leg.down) } ?: near.firstOrNull()
+    }
+
+    /** True when a ring of close rays around [spot] all meet the same face. A leaf or a lamp cord in front of a wall fails this. */
+    private fun solid(eye: Vector3, spot: Vector3, down: Vector3): Boolean {
+        val d = (spot - eye).normalize()
+        val right = Vector3.cross(d, Vector3(0f, 1f, 0f)).normalize()
+        val up = Vector3.cross(right, d)
+        val far = (spot - eye).length()
+        for (r in listOf(0.012f, 0.024f, 0.036f, 0.05f)) for (k in 0 until 8) {
+            val a = k * 0.785f + r * 20f
+            val ray = (d + right * (r * kotlin.math.cos(a)) + up * (r * kotlin.math.sin(a))).normalize()
+            val hit = room.cast(eye, ray) ?: return false
+            val into = hit.normal.normalize().let { if (Vector3.dot(it, ray) > 0f) it else it * -1f }
+            if (Vector3.dot(into, down) < 0.97f || abs(hit.distance - far) > 0.25f + far * 0.1f) return false
+        }
+        return true
+    }
+
     private class Spot(val at: Vector3, val down: Vector3, val path: List<Leg>)
 
     /** Every place the marble can reach in exactly [turns] falls, and in no fewer square ones. */
@@ -102,7 +162,7 @@ class Puzzles(private val room: Room) {
             val next = ArrayList<Spot>()
             for (s in edge) {
               val off = loose(s.at, ways)
-              for (d in ways) {
+              for (d in moves ?: ways) {
                 if (Vector3.dot(d, s.down) > 0.95f) continue
                 val to = fall(off, d) ?: continue
                 if ((to - s.at).length() < 0.7f || (to - eye).length() > far || (to - eye).length() < 0.6f) continue

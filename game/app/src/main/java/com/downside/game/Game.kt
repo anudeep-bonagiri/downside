@@ -44,6 +44,13 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private val cup = Cup(looks)
     private val trail = Trail(looks, world)
     private val hint = Hint(looks, world)
+    private val mark = Mark(looks, world)
+    /** One spot to look at for each planned turn, or null where the room shows none. */
+    private var aims = listOf<Vector3?>()
+    private var aimEye = Vector3.ZERO
+    private var aimAhead = Vector3.ZERO
+    private var aimAge = 0f
+    private var wordsWay = Vector3(0f, -1f, 0f)
     private val dust = Dust(looks, world)
     private val heroLook = looks.glass(Color3(0.55f, 0.16f, 0.02f), Color3(1f, 0.62f, 0.16f), HERO)
     private val tin by lazy { looks.tin(POUR_R) }
@@ -120,7 +127,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 
     fun see(eye: Vector3, ahead: Vector3, words: Vector3) {
         contour.setParameter("Eye", eye)
-        contour.setParameter("WordsWay", (words - eye).normalize())
+        wordsWay = (words - eye).normalize()
+        contour.setParameter("WordsWay", wordsWay)
         this.eye = eye
         this.ahead = ahead
     }
@@ -225,11 +233,18 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> w.flatMap { listOf(Triple(far, WIDE_PATCH, it), Triple(far, PATCH, it)) } }
             }
             // Something new at full length first. Only when the room has nothing new may one of the last two come back.
-            for ((fresh, a) in tries.filter { it.third.first == turns && it.third.second >= 2 }.map { true to it } + tries.map { false to it }) {
-                val (far, patch, wish) = a
-                val (t, view) = wish
-                puzzles.patch = patch
-                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view, fresh)
+            // Only turns the player can make from here: each needs a face in view to pinch. Any turn at all is the last resort.
+            val open = puzzles.open(eye, ahead, ways)
+            Log.i(TAG, "OPEN ${ways.joinToString { "${it.s()} ${open[it]?.size ?: 0}" }}")
+            for (moves in listOf(ways.filter { !open[it].isNullOrEmpty() }, null)) {
+                puzzles.moves = moves
+                for ((fresh, a) in tries.filter { it.third.first == turns && it.third.second >= 2 }.map { true to it } + tries.map { false to it }) {
+                    val (far, patch, wish) = a
+                    val (t, view) = wish
+                    puzzles.patch = patch
+                    found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view, fresh)
+                    if (found != null) break
+                }
                 if (found != null) break
             }
             val (let, p) = found ?: run {
@@ -244,8 +259,19 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             letGo = let
             drop(let)
             lay(p)
-            Log.i(TAG, "LEVEL $level best ${p.best} rings ${p.rings.size} let go ${let.s()} rests ${p.start.s()} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }} via ${p.legs.joinToString { it.to.s() }} found in ${(System.nanoTime() - began) / 1000000} ms")
+            aim(p, open)
+            Log.i(TAG, "LEVEL $level best ${p.best} rings ${p.rings.size} let go ${let.s()} rests ${p.start.s()} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }} via ${p.legs.joinToString { it.to.s() }} found in ${(System.nanoTime() - began) / 1000000} ms" + if (aims.all { it != null }) " look ${aims.joinToString { it!!.s() }}" else "")
+            tell()
         }
+    }
+
+    /** Choose the spot to look at for every turn of [p], from where the player is now. */
+    private fun aim(p: Puzzle, open: Map<Vector3, List<Vector3>> = puzzles.open(eye, ahead, ways)) {
+        val keep = listOf(p.start, cupAt) + p.legs.map { it.to } + p.rings.map { (it.from + it.to) * 0.5f }
+        aims = p.legs.map { leg -> puzzles.look(eye, open[leg.down] ?: emptyList(), leg, keep, wordsWay) }
+        aimEye = eye
+        aimAhead = ahead
+        aimAge = 0f
     }
 
     private fun lay(p: Puzzle) {
@@ -307,7 +333,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 left > 0 -> if (left == 1) "One ring, then the cup" else "$left rings, then the cup"
                 else -> "Now the cup"
             }
-        count = if (teaching && used == 0 && away == null) "Look at the ${face(puzzle?.legs?.first()?.down)} and pinch" else if (flips == 1) "1 turn left" else "$flips turns left"
+        count = if (teaching && used == 0 && away == null) "Look at the ${if (aims.firstOrNull() != null) "light on the " else ""}${face(puzzle?.legs?.first()?.down)} and pinch" else if (flips == 1) "1 turn left" else "$flips turns left"
     }
 
     /** The player pinched a surface at [at]. */
@@ -317,12 +343,14 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val hit = room.cast(eye, dir) ?: return
         var n = hit.normal.normalize()
         if (Vector3.dot(n, dir) > 0f) n = n * -1f
+        Log.i(TAG, "PINCH at ${hit.position.s()} facing ${n.s()} from ${eye.s()}")
         turn(n * -1f, hit.position)
     }
 
     private fun turn(raw: Vector3, touch: Vector3) {
         // Walls are never scanned perfectly flat. Close to a true face means that face.
-        val to = ways.firstOrNull { Vector3.dot(it, raw) > 0.97f } ?: raw
+        // In a puzzle a slanted thing, a leaf or a cushion, means the big face behind it. With the fifty marbles anything goes.
+        val to = ways.firstOrNull { Vector3.dot(it, raw) > 0.97f } ?: ways.takeIf { !free }?.maxByOrNull { Vector3.dot(it, raw) }?.takeIf { Vector3.dot(it, raw) > 0.8f } ?: raw
         if (gravity.turning) return
         if (Vector3.dot(to, gravity.down) > 0.98f) return
         if (free && pouring == 0f) {
@@ -536,7 +564,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (auto && free && pouring == 0f && !gravity.turning && wait < FREE_TIME - 7f && wait > 6.5f)
             ways.filter { Vector3.dot(it, gravity.down) < 0.9f && (Vector3.dot(it, ahead) > 0.7f || abs(it.y) > 0.9f) }.maxByOrNull { it.y - 0.5f * it.z * ahead.z }?.let { turn(it, room.cast(eye + ahead * 1.6f, it)?.position ?: (eye + it * 2f)) }
         val leg = puzzle?.legs?.getOrNull(used)
-        hint.tick(dt, if (teaching && leg != null && !gravity.turning && fast < 0.05f && (p - leg.from).length() < 0.25f) p else null, leg?.to ?: cupAt)
+        val ready = leg != null && !gravity.turning && fast < 0.05f && (p - leg.from).length() < 0.25f
+        hint.tick(dt, if (teaching && ready) p else null, leg?.to ?: cupAt)
+        // The player may have moved since the spots were chosen. Choose again from where they are now.
+        aimAge += dt
+        if (ready && aimAge > 0.5f && ((eye - aimEye).length() > 0.15f || Vector3.dot(ahead, aimAhead) < 0.985f)) puzzle?.let { aim(it) }
+        mark.tick(dt, if (ready && wait < 0f) aims.getOrNull(used) else null, eye, teaching)
         val z = puzzle ?: return
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
