@@ -6,6 +6,8 @@
 package com.downside.game
 
 import com.pico.spatial.core.ecs.ModelComponent
+import com.pico.spatial.core.ecs.BoundingBox
+import com.pico.spatial.core.ecs.resource.MeshModel
 import kotlinx.coroutines.delay
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.ecs.resource.UnlitMaterial
@@ -142,26 +144,7 @@ class Room(private val look: Material, private val depth: Material, private val 
         loading[id] =
             scope!!.launch {
                 val mesh = withContext(Dispatchers.IO) { MeshResource.loadFromMeshAnchor(id) }
-                val piece =
-                    ModelEntity(mesh, look).apply {
-                        setName("Room_${id.toString().take(8)}")
-                        components.set(InteractableComponent())
-                        components.set(
-                            CollisionComponent(
-                                collisionShape = listOf(ShapeResource.createStaticMesh(mesh)),
-                                physicsMaterial = PhysicsMaterialResource(0.5f, 0.4f, 0.3f),
-                                collisionFilter =
-                                    CollisionFilter(CollisionGroup(ROOM_GROUP), CollisionGroup(MARBLE_GROUP))
-                            )
-                        )
-                        components[TransformComponent::class.java]?.apply {
-                            position = root.convertPositionFrom(at.position, null)
-                            quaternion = root.convertRotationFrom(at.rotation.toQuat(), null)
-                        }
-                    }
-                piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth"); components.set(DrawOrderGroupComponent(ORDER, 0)) })
-                piece.components.set(DrawOrderGroupComponent(ORDER, 1))
-                lights[id] = ModelEntity(mesh, light).apply { setName("Light"); components.set(DrawOrderGroupComponent(ORDER, 2)); enabled = lit }.also(piece::addChild)
+                val piece = solid(id, mesh, root.convertPositionFrom(at.position, null), root.convertRotationFrom(at.rotation.toQuat(), null))
                 scans[id] = anchor
                 if (id in pieces) Log.i(TAG, "RESCAN $id")
                 // The new wall goes in before the old one goes out, and the old one stays a moment longer. Otherwise
@@ -178,6 +161,54 @@ class Room(private val look: Material, private val depth: Material, private val 
                     }
                 }
             }
+    }
+
+    /** One scanned piece: drawn with the shared look, solid for the marble, and something a pinch can land on. */
+    private fun solid(id: UUID, mesh: MeshResource, at: Vector3, turn: Quat): Entity {
+        val piece =
+            ModelEntity(mesh, look).apply {
+                setName("Room_${id.toString().take(8)}")
+                components.set(InteractableComponent())
+                components.set(
+                    CollisionComponent(
+                        collisionShape = listOf(ShapeResource.createStaticMesh(mesh)),
+                        physicsMaterial = PhysicsMaterialResource(0.5f, 0.4f, 0.3f),
+                        collisionFilter =
+                            CollisionFilter(CollisionGroup(ROOM_GROUP), CollisionGroup(MARBLE_GROUP))
+                    )
+                )
+                components[TransformComponent::class.java]?.apply {
+                    position = at
+                    quaternion = turn
+                }
+            }
+        piece.addChild(ModelEntity(mesh, depth).apply { setName("Depth"); components.set(DrawOrderGroupComponent(ORDER, 0)) })
+        piece.components.set(DrawOrderGroupComponent(ORDER, 1))
+        lights[id] = ModelEntity(mesh, light).apply { setName("Light"); components.set(DrawOrderGroupComponent(ORDER, 2)); enabled = lit }.also(piece::addChild)
+        return piece
+    }
+
+    /** Test hook: a room scanned somewhere else takes the place of this one. game/rooms.py writes the file. */
+    suspend fun swap(file: java.io.File) {
+        subscription?.cancel()
+        loading.values.forEach { it.cancel() }
+        loading.clear()
+        val old = pieces.values.toList()
+        pieces.clear()
+        scans.clear()
+        lights.clear()
+        val parts = withContext(Dispatchers.IO) {
+            java.io.DataInputStream(file.inputStream().buffered(1 shl 16)).use { f ->
+                val v = { List(f.readInt()) { Vector3(f.readFloat(), f.readFloat(), f.readFloat()) } }
+                List(f.readInt()) { MeshModel(v(), List(f.readInt()) { f.readInt() }, v()) to (v()) }
+            }
+        }
+        for ((model, box) in parts) {
+            val id = UUID.randomUUID()
+            val mesh = MeshResource.createWithMeshModel(model, BoundingBox(box[0], box[1]), "scan")
+            pieces[id] = solid(id, mesh, Vector3.ZERO, Quat(0f, 0f, 0f, 1f)).also(root::addChild)
+        }
+        old.forEach { it.destroy() }
     }
 
     private val ball by lazy { ShapeResource.createSphere(PROBE).apply { toGlobal() } }

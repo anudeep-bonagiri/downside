@@ -154,6 +154,34 @@ class Puzzles(private val room: Room) {
 
     private class Spot(val at: Vector3, val down: Vector3, val path: List<Leg>)
 
+    /**
+     * The rule as first written, kept to measure against: only a cup, on the farthest surface from the player that the
+     * marble can reach in one or two turns. No ring, no minimum number of turns, nothing about furniture.
+     */
+    fun farthest(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>): Puzzle? {
+        moves = null
+        patch = PATCH
+        for (let in starts(eye, ahead, down)) {
+            val from = fall(let, down) ?: continue
+            val all = (1..2).flatMap { reach(from, down, eye, ways, it, 13f) }.filter { seen(eye, it.at) }
+            return Puzzle(all.maxByOrNull { (it.at - eye).length() }?.path ?: continue, emptyList(), down)
+        }
+        return null
+    }
+
+    /** True when the obvious move wins: one pinch, straight at the surface the cup is on. Counts the cup's pull and any ring on the way. */
+    fun obvious(p: Puzzle, ways: List<Vector3>): Boolean {
+        val d = p.cup.down
+        if (Vector3.dot(d, p.startDown) > 0.98f) return false
+        val from = loose(p.start, ways)
+        val to = from + d * (room.sweep(from, d) ?: return false)
+        return (to - p.cup.to).length() < CATCH && p.rings.all { r ->
+            val at = (r.from + r.to) * 0.5f
+            val t = Vector3.dot(at - from, d).coerceIn(0f, (to - from).length())
+            (from + d * t - at).length() < RING
+        }
+    }
+
     /** Every place the marble can reach in exactly [turns] falls, and in no fewer square ones. */
     private fun reach(from: Vector3, down: Vector3, eye: Vector3, ways: List<Vector3>, turns: Int, far: Float): List<Spot> {
         val reached = arrayListOf(from)

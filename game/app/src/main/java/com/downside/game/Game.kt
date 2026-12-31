@@ -223,30 +223,10 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val (turns, hoops) = STEPS[minOf(level, STEPS.size - 1)]
         scope.launch {
             val began = System.nanoTime()
-            var found: Pair<Vector3, Puzzle>? = null
-            // Near first. A hall or a courtyard has nothing near, so then look further.
-            // And in view first: a cup behind the player is a puzzle nobody asked for.
-            // The right length with cup and marble in view, then only the cup in view, then shorter, then anything.
-            // Roomy landings first, tight ones before giving up a turn: a puzzle without its ring is a lesser puzzle.
-            val wishes = listOf(turns to 3, turns to 2, turns to 1) + (turns - 1 downTo 1).flatMap { listOf(it to 2, it to 1) } + (turns downTo 1).map { it to 0 }
-            val tries = listOf(6f, 13f).flatMap { far ->
-                wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> w.flatMap { listOf(Triple(far, WIDE_PATCH, it), Triple(far, PATCH, it)) } }
-            }
-            // Something new at full length first. Only when the room has nothing new may one of the last two come back.
             // Only turns the player can make from here: each needs a face in view to pinch. Any turn at all is the last resort.
             val open = puzzles.open(eye, ahead, ways)
             Log.i(TAG, "OPEN ${ways.joinToString { "${it.s()} ${open[it]?.size ?: 0}" }}")
-            for (moves in listOf(ways.filter { !open[it].isNullOrEmpty() }, null)) {
-                puzzles.moves = moves
-                for ((fresh, a) in tries.filter { it.third.first == turns && it.third.second >= 2 }.map { true to it } + tries.map { false to it }) {
-                    val (far, patch, wish) = a
-                    val (t, view) = wish
-                    puzzles.patch = patch
-                    found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view, fresh)
-                    if (found != null) break
-                }
-                if (found != null) break
-            }
+            val found = search(turns, hoops, open)
             val (let, p) = found ?: run {
                 Log.i(TAG, "NO PUZZLE down ${gravity.down.s()} ${puzzles.why(eye, ahead, gravity.down, ways)}")
                 say = "Turn to face more of the room"
@@ -262,6 +242,78 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             aim(p, open)
             Log.i(TAG, "LEVEL $level best ${p.best} rings ${p.rings.size} let go ${let.s()} rests ${p.start.s()} cup ${p.cup.to.s()} answer ${p.legs.joinToString { it.down.s() }} via ${p.legs.joinToString { it.to.s() }} found in ${(System.nanoTime() - began) / 1000000} ms" + if (aims.all { it != null }) " look ${aims.joinToString { it!!.s() }}" else "")
             tell()
+        }
+    }
+
+    /** The puzzle for a step: this many turns and rings, or the nearest thing this room can give. */
+    private suspend fun search(turns: Int, hoops: Int, open: Map<Vector3, List<Vector3>>): Pair<Vector3, Puzzle>? {
+        var found: Pair<Vector3, Puzzle>? = null
+        // Near first. A hall or a courtyard has nothing near, so then look further.
+        // And in view first: a cup behind the player is a puzzle nobody asked for.
+        // The right length with cup and marble in view, then only the cup in view, then shorter, then anything.
+        // Roomy landings first, tight ones before giving up a turn: a puzzle without its ring is a lesser puzzle.
+        val wishes = listOf(turns to 3, turns to 2, turns to 1) + (turns - 1 downTo 1).flatMap { listOf(it to 2, it to 1) } + (turns downTo 1).map { it to 0 }
+        val tries = listOf(6f, 13f).flatMap { far ->
+            wishes.groupBy { it.first }.toSortedMap(reverseOrder()).values.flatMap { w -> w.flatMap { listOf(Triple(far, WIDE_PATCH, it), Triple(far, PATCH, it)) } }
+        }
+        // Something new at full length first. Only when the room has nothing new may one of the last two come back.
+        for (moves in listOf(ways.filter { !open[it].isNullOrEmpty() }, null)) {
+            puzzles.moves = moves
+            for ((fresh, a) in tries.filter { it.third.first == turns && it.third.second >= 2 }.map { true to it } + tries.map { false to it }) {
+                val (far, patch, wish) = a
+                val (t, view) = wish
+                puzzles.patch = patch
+                found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view, fresh)
+                if (found != null) break
+            }
+            if (found != null) break
+        }
+        return found
+    }
+
+    /** Test hook, for game/measure.py: the first six puzzles, [rounds] times over, under the first rule and the rule now. How many does the obvious pinch win? */
+    fun compare(rounds: Int) = scope.launch {
+        val kept = recent.toList()
+        val open = puzzles.open(eye, ahead, ways)
+        val won = intArrayOf(0, 0)
+        val of = intArrayOf(0, 0)
+        repeat(rounds) { r ->
+            recent.clear()
+            for ((i, s) in STEPS.withIndex()) {
+                val first = puzzles.farthest(eye, ahead, gravity.down, ways)
+                val now = search(s.first, s.second, open)?.second
+                for ((k, p) in listOf(first, now).withIndex()) if (p != null) {
+                    of[k]++
+                    val easy = puzzles.obvious(p, ways)
+                    if (easy) won[k]++
+                    Log.i(TAG, "TRY ${if (k == 0) "first" else "now"} round $r puzzle ${i + 1} turns ${p.best} rings ${p.rings.size} obvious $easy")
+                }
+                now?.let { recent.addFirst(Leg(it.start, it.cup.to, it.legs.first().down)) }
+                while (recent.size > 4) recent.removeLast()
+            }
+        }
+        recent.clear()
+        recent.addAll(kept)
+        Log.i(TAG, "OBVIOUS first ${won[0]} of ${of[0]} now ${won[1]} of ${of[1]}")
+    }
+
+    /** Test hook: play in a room scanned somewhere else. */
+    fun move(file: java.io.File) {
+        wait = -1f
+        after = null
+        puzzle = null
+        rings.forEach { it.remove() }
+        rings.clear()
+        hero?.destroy()
+        hero = null
+        cup.root.enabled = false
+        level = 0
+        recent.clear()
+        scope.launch {
+            room.swap(file)
+            // The physics engine takes the new walls in on its next few frames.
+            kotlinx.coroutines.delay(600)
+            begin()
         }
     }
 
@@ -700,5 +752,5 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
 }
 
 /** How near the cup counts as nearly there. */
-private const val CATCH = 0.45f
+const val CATCH = 0.45f
 const val POUR_R = 0.062f
