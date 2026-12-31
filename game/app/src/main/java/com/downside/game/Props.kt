@@ -238,13 +238,14 @@ class Hint(looks: Looks, parent: Entity) {
 
 /** Where to look and pinch: a small light on the face that should become the floor. */
 class Mark(looks: Looks, parent: Entity) {
-    private val dot = ModelEntity(MeshResource.createSphere(0.055f), looks.halo(Color3(1f, 0.90f, 0.62f), 1.6f)).put(Vector3(0f, -50f, 0f)).also(parent::addChild)
+    private val dot = ModelEntity(MeshResource.createSphere(0.055f), looks.halo(Color3(1f, 0.66f, 0.22f), 1.8f)).put(Vector3(0f, -50f, 0f)).also(parent::addChild)
     private var clock = 0f
 
     fun tick(dt: Float, at: Vector3?, eye: Vector3, big: Boolean) {
         clock += dt
         if (at == null) dot.put(Vector3(0f, -50f, 0f))
-        else dot.put(at + (eye - at).normalize() * 0.04f, scale = (if (big) 1f else 0.65f) * (1f + 0.3f * sin(clock * 4f)))
+        // The same size in the eye at any distance: a far wall would shrink it to a speck. Amber, so it shows on a white wall.
+        else dot.put(at + (eye - at).normalize() * 0.04f, scale = (if (big) 1f else 0.8f) * maxOf(1f, (eye - at).length() / 2.6f) * (1f + 0.3f * sin(clock * 4f)))
     }
 }
 
