@@ -15,10 +15,16 @@ const val PATCH = 0.105f
 /** The ball the search pushes through the room. A little bigger than the marble: a smaller one passes edges the real marble clips. */
 const val PROBE = HERO * 1.03f
 
+/** Two normals this close, within about 20 degrees, belong to the same face of a rough scan. */
+const val ROUGH = 0.94f
+
 /** A fall starts this far off every surface the marble rests against, in the search and in the game alike. */
 const val OFF_WALL = 0.010f
 
-class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) {
+/** The same for a rough wall, where a bump would stop a marble that hugs it. Only when the smaller step finds no full puzzle. */
+const val OFF_ROUGH = 0.030f
+
+class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3, val off: Float = OFF_WALL) {
     val start = legs.first().from
     val cup = legs.last()
     val best = legs.size
@@ -33,6 +39,12 @@ class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3) 
 class Puzzles(private val room: Room) {
     private val seed = Random(System.nanoTime())
     var patch = WIDE_PATCH
+    var off = OFF_WALL
+
+    /** Places where the marble did not do what the search said: it rolled away, or came down somewhere else. Not used again. */
+    val shaky = ArrayList<Vector3>()
+
+    private fun holds(p: Vector3) = shaky.none { (it - p).length() < 0.35f }
 
     /** 168 rays from the player's head: where each one hit, and which way a marble would fall to rest there. */
     fun rays(eye: Vector3): List<Pair<Vector3, Vector3>> =
@@ -45,20 +57,29 @@ class Puzzles(private val room: Room) {
             hit.position to if (Vector3.dot(n, d) > 0f) n else n * -1f
         }
 
-    /** The big flat faces of this room, as directions to fall in: the rays grouped by the normal they hit. */
+    /**
+     * The big flat faces of this room, as directions to fall in: the rays grouped by the normal they hit.
+     * A real scan is rough, and one triangle can lean ten degrees out of its wall. So each face is the average of every
+     * ray that roughly agrees with it, floors and ceilings take true gravity, and walls stand upright.
+     */
     fun ways(eye: Vector3): List<Vector3> {
-        val votes = ArrayList<Pair<Vector3, Float>>()
-        for ((_, d) in rays(eye)) {
-            val at = votes.indexOfFirst { Vector3.dot(it.first, d) > 0.985f }
-            if (at < 0) votes.add(d to 1f) else votes[at] = votes[at].first to votes[at].second + 1f
-        }
-        return votes.filter { it.second >= 4f }.sortedByDescending { it.second }.take(8).map { it.first }
+        val all = rays(eye).map { it.second }
+        val faces = all.map { seed ->
+            var d = seed
+            repeat(4) { d = all.filter { Vector3.dot(it, d) > ROUGH }.fold(Vector3.ZERO) { sum, n -> sum + n }.normalize() }
+            d = if (d.y > 0.95f) Vector3(0f, 1f, 0f) else if (d.y < -0.95f) Vector3(0f, -1f, 0f) else if (abs(d.y) < 0.2f) Vector3(d.x, 0f, d.z).normalize() else d
+            d to all.count { Vector3.dot(it, d) > ROUGH }
+        }.filter { it.second >= 4 }.sortedByDescending { it.second }
+        val out = ArrayList<Vector3>()
+        for ((d, _) in faces) if (out.none { Vector3.dot(it, d) > 0.9f }) out.add(d)
+        return out.take(8)
     }
 
     /** Where a marble at [p] comes to rest, or null if it would clip an edge or land on a slope. */
     fun fall(p: Vector3, d: Vector3): Vector3? {
         val hit = room.cast(p, d) ?: return null
-        if (abs(Vector3.dot(hit.normal.normalize(), d)) < 0.985f) return null
+        // One rough triangle may lean. Whether the place is flat is settled by the patch around it, below.
+        if (abs(Vector3.dot(hit.normal.normalize(), d)) < ROUGH) return null
         // Push a whole ball along the path: thin things like leaves slip between rays.
         val ball = room.sweep(p, d) ?: return null
         if (abs(ball - (hit.distance - PROBE)) > 0.013f) return null
@@ -77,11 +98,11 @@ class Puzzles(private val room: Room) {
     }
 
     /** [p] eased off every flat face it touches, so the path the search checks is the one the marble takes. */
-    fun loose(p: Vector3, ways: List<Vector3>): Vector3 {
+    fun loose(p: Vector3, ways: List<Vector3>, off: Float = this.off): Vector3 {
         var at = p
         for (w in ways) {
-            val tight = HERO + OFF_WALL - (room.cast(p, w, 0.2f)?.distance ?: continue)
-            if (tight > 0f) at -= w * minOf(tight, 2f * OFF_WALL)
+            val tight = HERO + off - (room.cast(p, w, 0.2f)?.distance ?: continue)
+            if (tight > 0f) at -= w * minOf(tight, 2f * off)
         }
         return at
     }
@@ -105,20 +126,28 @@ class Puzzles(private val room: Room) {
         val n = 21
         val at = arrayOfNulls<Vector3>(n * n)
         val way = IntArray(n * n) { -1 }
+        val near = IntArray(n * n) { -1 }
         for (j in 0 until n) for (i in 0 until n) {
             val d = (ahead + right * ((i - n / 2) * 0.072f) + up * ((j - n / 2) * 0.072f)).normalize()
             val hit = room.cast(eye, d) ?: continue
             val into = hit.normal.normalize().let { if (Vector3.dot(it, d) > 0f) it else it * -1f }
             at[j * n + i] = hit.position
             way[j * n + i] = ways.indexOfFirst { Vector3.dot(it, into) > 0.97f }
+            near[j * n + i] = ways.indices.maxByOrNull { Vector3.dot(ways[it], into) }?.takeIf { Vector3.dot(ways[it], into) > 0.8f } ?: -1
         }
-        val out = HashMap<Vector3, ArrayList<Vector3>>()
-        for (j in 1 until n - 1) for (i in 1 until n - 1) {
-            val w = way[j * n + i]
-            if (w < 0) continue
-            if ((-1..1).any { b -> (-1..1).any { a -> way[(j + b) * n + i + a] != w } }) continue
-            out.getOrPut(ways[w]) { ArrayList() }.add(at[j * n + i]!!)
+        fun agree(way: IntArray): HashMap<Vector3, ArrayList<Vector3>> {
+            val out = HashMap<Vector3, ArrayList<Vector3>>()
+            for (j in 1 until n - 1) for (i in 1 until n - 1) {
+                val w = way[j * n + i]
+                if (w < 0) continue
+                if ((-1..1).any { b -> (-1..1).any { a -> way[(j + b) * n + i + a] != w } }) continue
+                out.getOrPut(ways[w]) { ArrayList() }.add(at[j * n + i]!!)
+            }
+            return out
         }
+        // Flat spots first. On a rough scan a face may have none, and then a spot counts when a pinch there is read as that face.
+        val out = agree(way)
+        for ((w, spots) in agree(near)) if ((out[w]?.size ?: 0) < 3) out[w] = spots
         return out
     }
 
@@ -161,6 +190,7 @@ class Puzzles(private val room: Room) {
     fun farthest(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>): Puzzle? {
         moves = null
         patch = PATCH
+        off = OFF_WALL
         for (let in starts(eye, ahead, down)) {
             val from = fall(let, down) ?: continue
             val all = (1..2).flatMap { reach(from, down, eye, ways, it, 13f) }.filter { seen(eye, it.at) }
@@ -173,7 +203,7 @@ class Puzzles(private val room: Room) {
     fun obvious(p: Puzzle, ways: List<Vector3>): Boolean {
         val d = p.cup.down
         if (Vector3.dot(d, p.startDown) > 0.98f) return false
-        val from = loose(p.start, ways)
+        val from = loose(p.start, ways, p.off)
         val to = from + d * (room.sweep(from, d) ?: return false)
         return (to - p.cup.to).length() < CATCH && p.rings.all { r ->
             val at = (r.from + r.to) * 0.5f
@@ -261,8 +291,9 @@ class Puzzles(private val room: Room) {
         val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, WORDS_LOW, 0f)).normalize()
         for (let in starts(eye, ahead, down)) {
             yield()
-            val from = fall(let, down) ?: continue
+            val from = fall(let, down)?.takeIf(::holds) ?: continue
             for (s in reach(from, down, eye, ways, turns, far)) {
+                if (!s.path.all { holds(it.to) }) continue
                 if (!seen(eye, s.at)) continue
                 if (fresh && avoid.take(2).any { (it.to - s.at).length() < 0.8f && (it.from - from).length() < 0.6f && Vector3.dot(it.down, s.path.first().down) > 0.95f }) continue
                 if (inView >= 1 && !framed(eye, ahead, s.at) || inView >= 2 && !framed(eye, ahead, from)) continue
@@ -288,7 +319,7 @@ class Puzzles(private val room: Room) {
                 }
                 if (score > top) {
                     top = score
-                    best = let to Puzzle(s.path, hoops, down)
+                    best = let to Puzzle(s.path, hoops, down, off)
                 }
             }
         }
