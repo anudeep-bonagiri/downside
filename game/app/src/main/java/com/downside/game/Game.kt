@@ -197,19 +197,28 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** The marble's last few places, for the log when something goes wrong. */
     private val steps = ArrayDeque<String>()
 
-    private fun drop(at: Vector3) {
-        put(at, null, Vector3.ZERO)
+    /** How often the marble had to be brought back since the last turn. */
+    private var outs = 0
+
+    /**
+     * The marble got out of the room. Once may be bad luck. If it happens again there is a crack in the scan right there, and it
+     * would fall out for ever, so this time it stays where it last had ground, until the next turn.
+     */
+    private fun rescue(at: Vector3) = drop(at, held = ++outs > 1).also { if (outs == 2) Log.i(TAG, "CRACK level $level turn $used at ${at.s()}") }
+
+    private fun drop(at: Vector3, held: Boolean = false) {
+        put(at, null, Vector3.ZERO, held)
         last = at
         speed = Vector3.ZERO
         still = 0f
         trail.clear()
     }
 
-    private fun put(at: Vector3, turn: Quat?, v: Vector3) {
+    private fun put(at: Vector3, turn: Quat?, v: Vector3, held: Boolean = false) {
         val old = hero
         landed = false
         hero =
-            marble(heroLook, at).also {
+            marble(heroLook, at, held = held).also {
                 turn?.let { q -> it.put(turn = q) }
                 if (v.length() > 0.05f) it.components.set(PhysicsVelocityComponent(v, Vector3.ZERO))
                 it.addChild(ModelEntity(MeshResource.createSphere(HERO * 3.0f), looks.halo(Color3(1f, 0.52f, 0.16f), 0.55f)))
@@ -243,7 +252,10 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         count = ""
         gravity.duskGoal = DUSK
         val floor = ways.firstOrNull { it.y < -0.95f } ?: ways.first()
-        if (Vector3.dot(floor, gravity.down) > 0.98f) return pick()
+        if (Vector3.dot(floor, gravity.down) > 0.98f) {
+            clearSpill()
+            return pick()
+        }
         val under = room.cast(eye, floor)?.position ?: (eye + floor)
         sound.play("flip", under, 0.6f)
         gravity.turn(floor, under, eye)
@@ -372,6 +384,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         puzzle = p
         flips = p.flips
         used = 0
+        outs = 0
         onPlan = true
         rings.forEach { it.remove() }
         rings.clear()
@@ -463,6 +476,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         puzzle?.legs?.getOrNull(used).let { leg -> if (leg == null || Vector3.dot(to, leg.down) < 0.97f || (hero!!.at - leg.from).length() > 0.15f) onPlan = false }
         flips--
         sinceTurn = 0f
+        outs = 0
         used++
         still = 0f
         sound.play("flip", touch, 0.9f)
@@ -636,15 +650,15 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (step.length() > 0.0005f) room.cast(last, step.normalize(), step.length())?.let { wall ->
             val n = wall.normal.normalize().let { if (Vector3.dot(it, step) > 0f) it * -1f else it }
             Log.i(TAG, "HELD level $level turn $used at ${wall.position.s()} by ${n.s()} after ${steps.joinToString(" | ")}")
-            drop(wall.position + n * HERO)
+            rescue(wall.position + n * HERO)
             return
         }
         // Nothing under it means it is outside the room, whatever let it out. Put it back where it last had ground.
-        if (gravity.turning && !gravity.pulling || room.cast(p, gravity.down) != null) { astray = 0f; inside = p } else astray += real
+        if (outs > 1) astray = 0f else if (gravity.turning && !gravity.pulling || room.cast(p, gravity.down) != null) { astray = 0f; inside = p } else astray += real
         if (astray > 0.4f) {
             Log.i(TAG, "OUT level $level turn $used at ${p.s()} back to ${inside.s()} after ${steps.joinToString(" | ")}")
             astray = 0f
-            drop(inside - gravity.down * 0.02f)
+            rescue(inside - gravity.down * 0.02f)
             return
         }
         contour.setParameter("Lamp", p)

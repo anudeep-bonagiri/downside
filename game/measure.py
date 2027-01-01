@@ -35,6 +35,10 @@ other homes it ran at 46 or more and won 33 of 33. That may be the reason or an 
     computer is under 25. How often that happened goes in the file. Whether puzzles were won has no say in it.
 If one of the three marks fails again, the old game stays for good.
 
+THE LAST RUN FAILED TOO (docs/no_plan_second_try.json): a. 1 of 20, held. b. 35 of 35, held. c. 5 of 10 homes, and the mark was 6.
+So the game still lights the spot for every turn. The change is on the branch no-light and is not in the game.
+Number 3 is only measured with `--guess`. Without it the game plays its own answer from the first try, as in 1.
+
 About ten minutes: one emulator can only play one room at a time. `--tuned` and `--spent` play homes 1 to 10 and 11 to 30, which
 have been looked at, and only print; scan numbers after it play just those. `--old FILE` writes a run of an earlier game
 to FILE. `--words` writes the sentences again."""
@@ -65,11 +69,11 @@ def play(name, tuned):
     if not until('LEVEL 1 ', 20): return {'tuned': tuned, 'puzzles': 0, 'solved': 0, 'max_off_cm': 0, 'min_fps': 0, 'note': 'no puzzle found: ' + (lines('NO PUZZLE') or ['nothing in the log'])[0][:160]}, None
     tell('--ei', 'compare', str(ROUNDS)); until('OBVIOUS', 90)
     m = re.search(r'first (\d+) of (\d+) now (\d+) of (\d+)', (lines('OBVIOUS') or [''])[0]); counts = [int(x) for x in m.groups()] if m else None
-    frames = len(lines('FPS')); tell('--ez', 'auto', 'true', '--ez', 'plain', 'true', '--ef', 'tempo', '3'); until(f'HOME level {PUZZLES} ', 100)
+    frames = len(lines('FPS')); tell('--ez', 'auto', 'true', '--ez', 'plain', str('--guess' in sys.argv).lower(), '--ef', 'tempo', '3'); until(f'HOME level {PUZZLES} ', 100)
     L = log(); tell('--ez', 'auto', 'false', '--ef', 'tempo', '1'); all_ = tries(L)
-    off = [float(re.search(r'off (-?[\d.]+)', l)[1]) * 100 for l in L if l.startswith('REST')]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')][frames + 1:]
+    off = [o for z in all_ for o in z['off']]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')][frames + 1:]
     best = [z['best'] for z in all_]; own = [z['own'] for z in all_ if z['own'] is not None]; free = [z for z in all_ if z['guess'] is not None and z['best'] > 1]
-    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best) == 1, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
+    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best or [0]) < 2, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
             'no_plan': {'won': sum(z['guess'] for z in free), 'of': len(free), 'one_turn_puzzles_left_out': sum(z['guess'] is not None and z['best'] == 1 for z in all_), 'by_the_light': sum(z['light'] for z in free), 'same_answer_as_the_one_before': sum(a['answer'] == b['answer'] for a, b in zip(all_, all_[1:]) if b in free)}}, counts
 
 
@@ -77,9 +81,10 @@ def tries(L):
     """What became of each puzzle. own: the game's own answer won (None: never played). guess: the player with no plan won (None: a lesson, it did not play)."""
     out = []; z = None
     for l in L:
-        if l.startswith('LEVEL'): z = {'n': int(l.split()[1]), 'best': int(re.search(r'best (\d+)', l)[1]), 'answer': re.search(r'answer (.*?) via', l)[1], 'own': False, 'guess': None, 'light': False, 'over': False}; out.append(z)
+        if l.startswith('LEVEL'): z = {'n': int(l.split()[1]), 'best': int(re.search(r'best (\d+)', l)[1]), 'answer': re.search(r'answer (.*?) via', l)[1], 'own': False, 'guess': None, 'light': False, 'over': False, 'off': []}; out.append(z)
         elif z is None or z['over']: continue
         elif l.startswith('GUESS'): z['guess'] = False; z['light'] |= ' light ' in l
+        elif l.startswith('REST') and (z['guess'] is None or z.get('lost')): z['off'].append(float(re.search(r'off (-?[\d.]+)', l)[1]) * 100)    # only falls the game planned
         elif l.startswith('SKIP'): out.remove(z); z = None      # the marble did not settle, so another puzzle was made before the first turn. Counted apart
         elif l.startswith('AGAIN'): z['lost'] = z.get('lost', 0) + 1; z['over'] = z['lost'] > (z['guess'] is not None)
         elif l.startswith('UNFAIR'): z['over'] = True           # the plan was followed and failed, and the game gave another
@@ -135,17 +140,14 @@ def main():
 def write(commit, rooms, a, b, c, d):
     """The file, and the sentences made from it. A home that gave no puzzle is named in both."""
     new = {k: v for k, v in rooms.items() if not v['tuned']}; n, ok = sum(v['puzzles'] for v in new.values()), sum(v['solved'] for v in new.values())
-    was, got = json.load(open(os.path.join(ROOT, 'docs/no_plan_before.json')))['no_plan'], mark(new)
     good = sum(v['puzzles'] > 0 for v in new.values()); none = len(new) - good; one = sum(v['puzzles'] > 0 and bool(v.get('only_one_turn')) for v in new.values())
     out = {'commit': commit, 'command': 'python3 game/measure.py',
            'sample': f'Small. {len(new)} homes from ARKitScenes, scanned with an iPad, that the game was never tuned on: {none} gave nothing to play, {one} gave only one-turn puzzles, {good - one} gave longer ones. {n} puzzles played in them by the game itself, its own answer, in the PICO emulator: {ok} solved. The museum is the emulator\'s own room and was used for tuning. No headset, no player.',
            'rooms': rooms,
-           'no_plan': {'what': 'a player who works nothing out plays the first try of every puzzle from the third on that needs two turns or more. Before is the game that lit the spot for every turn (docs/no_plan_before.json)',
-                       'line': f'A player who works nothing out won {was["won"]} of {was["of"]} first tries when a light marked every turn, and {got["won"]} of {got["of"]} now.', 'before': was, 'after': got},
            'impact': {'line': f'In {len(new)} scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won {a} of {b} puzzles under the first rule and {c} of {d} under the rule now.',
                       'before': {'what': 'only a cup, on the farthest surface the marble can reach in one or two turns', 'solved': a, 'of': b},
                       'after': {'what': 'the puzzles the game makes now: rings, a wanted number of turns, furniture in the way. The first of every six is a one-turn lesson', 'solved': c, 'of': d}}}
-    json.dump(out, open(os.path.join(ROOT, 'docs/numbers.json'), 'w'), indent=1); print(out['impact']['line']); print(out['no_plan']['line'], got); print(out['sample'])
+    json.dump(out, open(os.path.join(ROOT, 'docs/numbers.json'), 'w'), indent=1); print(out['impact']['line']); print(out['sample'])
 
 
 if '--words' in sys.argv:    # only the sentences again, from the run that is in the file
