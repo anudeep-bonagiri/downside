@@ -93,7 +93,7 @@ h1 span { display: block; }
 #jar[data-lid="shut"] #limb { transform: rotate(-70deg); }
 
 .clip { max-width: 1040px; margin: 0 auto; padding: 64px 20px 24px; scroll-margin-top: 0; }
-.clip video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #2B1A17; border: 26px solid var(--wall); border-right-color: var(--ink); }
+.clip video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #2B1A17; border: 26px solid var(--wall); border-right-color: var(--ink); }
 .clip p { margin-top: 12px; }
 
 details { max-width: 680px; margin: 0 auto; padding: 16px 20px 40px; }
@@ -101,6 +101,9 @@ summary { cursor: pointer; font-weight: 600; font-size: 22px; padding: 12px 0; }
 ol { padding-left: 1.2em; }
 li, details p { margin-top: 12px; }
 footer { max-width: 680px; margin: 0 auto; padding: 20px 20px calc(40px + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--wall); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; font-size: 15px; }
+
+footer a { color: inherit; text-underline-offset: 3px; display: inline-block; padding: 10px 0; margin: -10px 0; }
+footer a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 @media (max-width: 520px) {
   .clip { padding: 40px 0 16px; } .clip p { padding: 0 20px; }
