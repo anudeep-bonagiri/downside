@@ -49,7 +49,7 @@ Press Allow when it asks to see your room: the room is the level. Look at the sm
 
 The lights go down. A glass marble is resting somewhere, and a small brass cup is stuck to a wall or the ceiling. Look at a surface and pinch. A thread of light runs to it, and that way becomes down.
 
-Your first pinch also draws the room as a height map. Walls wear lines, one every twenty centimetres. Whatever is down wears rings, spreading from the spot you pinched. Turn it again and the lines let go, sweep across, and settle the new way like plucked strings. The marble falls across the room, and fine dust drifts the same way, so you can always see which way is down.
+Your first pinch also draws the room as a height map. Walls wear lines, one every twenty centimeters. Whatever is down wears rings, spreading from the spot you pinched. Turn it again and the lines let go, sweep across, and settle the new way like plucked strings. The marble falls across the room, and fine dust drifts the same way, so you can always see which way is down.
 
 The cup is dark until the marble has gone through the ring, so you plan: this wall first, then that one. Get it into the cup before you run out of turns. Every third puzzle, fifty marbles pour in and you can turn the room over as often as you like.
 

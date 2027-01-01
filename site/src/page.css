@@ -98,7 +98,10 @@ h1 span { display: block; width: fit-content; margin-left: -8px; padding: 2px 8p
 
 .clip { max-width: 1040px; margin: 0 auto; padding: 64px 20px 24px; scroll-margin-top: 0; }
 .clip video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #2B1A17; border: 26px solid var(--wall); border-right-color: var(--ink); }
+.clip video.tall { aspect-ratio: 3 / 2; }
 .clip p { margin-top: 12px; }
+.clip p b { font-weight: 600; }
+.clip img { display: block; width: 100%; height: auto; margin-top: 44px; }
 .clip a { color: inherit; text-underline-offset: 3px; }
 
 details { max-width: 680px; margin: 0 auto; padding: 16px 20px 40px; }
@@ -111,7 +114,7 @@ footer a { color: inherit; text-underline-offset: 3px; display: inline-block; pa
 footer a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 @media (max-width: 520px) {
-  .clip { padding: 40px 0 16px; } .clip p { padding: 0 20px; }
+  .clip { padding: 40px 0 16px; } .clip p { padding: 0 20px; } .clip img { margin-top: 28px; }
   .clip video { border-width: 12px 12px 12px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -63,9 +63,11 @@
   </section>
 
   <section class="clip" id="clip">
-    <video src="/puzzle.mp4" poster="/puzzle.jpg" muted loop playsinline controls preload="none" aria-label="Game footage: one puzzle from start to end. The cup on the ceiling is dark. The marble falls sideways through the ring, the cup lights, and the marble falls up into it"></video>
-    <p>One puzzle, start to end. The cup stays dark until the marble has been through the ring. Recorded in the PICO emulator. It has not been on a headset yet. Made by Anudeep Bonagiri for the Pico Space Program hackathon.</p>
-    <p>In 10 scanned homes it was never tuned on, the game solved all 48 of its own puzzles in the PICO emulator. Played by the game itself, not by people. <a href="https://github.com/anudeep-bonagiri/downside/blob/master/docs/numbers.json" target="_blank" rel="noopener">See the numbers</a>.</p>
+    <video class="tall" src="/puzzle.mp4" poster="/puzzle.jpg" loop playsinline controls preload="none" aria-label="Game footage with sound: one puzzle from start to end, in a living room. The cup on the wall is dark. The marble falls up through the ring, the cup lights, and the marble drops into it"></video>
+    <p><b>One puzzle, start to end. Turn your sound on.</b> The cup stays dark until the marble has been through the ring. Recorded in the PICO emulator, which saves no sound, so the game's own sounds are laid back in from its log.</p>
+    <img src="/rooms.jpg" width="1560" height="551" loading="lazy" alt="The same game in three rooms. Bedroom: into the wall, then up past the shelves. Living room: up through the ring, then into the wall. Museum: ten meters sideways">
+    <p><b>Three rooms, three puzzles.</b> There are no levels in the app. It scans the room and finds a puzzle in it: into the wall and then up in a bedroom, ten meters sideways in a museum.</p>
+    <p>In 10 scanned homes it was never tuned on, the game found puzzles in 8 and solved all 48 of them in the PICO emulator. Played by the game itself, not by people. <a href="https://github.com/anudeep-bonagiri/downside/blob/master/docs/numbers.json" target="_blank" rel="noopener">See the numbers</a>.</p>
     <p>To play it, <a href="https://github.com/anudeep-bonagiri/downside/releases/download/v1.0/downside.apk">get the APK</a> for the PICO emulator. <a href="https://github.com/anudeep-bonagiri/downside#play-it" target="_blank" rel="noopener">The steps are in the README</a>.</p>
   </section>
 
@@ -74,7 +76,7 @@
     <ol>
       <li>The PICO Spatial SDK scans your room into a mesh. The game casts rays from your head and groups the hits into big flat faces.</li>
       <li>It sweeps a marble-sized ball along every possible fall and searches for a puzzle that takes the wanted number of turns. So each puzzle has an answer before you see it.</li>
-      <li>You look at a surface and pinch. Gravity in the physics world turns to point into it, at 1.62 metres per second squared, about the pull on the Moon.</li>
+      <li>You look at a surface and pinch. Gravity in the physics world turns to point into it, at 1.62 meters per second squared, about the pull on the Moon.</li>
       <li>The marble goes through the ring, which lights the cup, and then into the cup. Every third puzzle, fifty marbles pour in.</li>
     </ol>
     <p>The marbles on this page use the game's own pull, marble size and count.</p>
