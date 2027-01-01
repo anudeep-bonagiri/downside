@@ -65,15 +65,23 @@ def main():
         if not until('READY', 25): rooms[name] = {'tuned': False, 'puzzles': 0, 'solved': 0, 'max_off_cm': 0, 'min_fps': 0, 'note': 'the game never read the room'}; continue
         rooms[name], c = play(name, False); total = [x + y for x, y in zip(total, c or [0] * 4)]; print(name, rooms[name], 'obvious', c, flush=True)
     adb('shell', f'run-as {APP} sh -c "rm -f files/*.room"')
+    commit = subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%h', '--', 'game/app'], capture_output=True, text=True).stdout.strip()
+    write(commit, rooms, *total)
+
+
+def write(commit, rooms, a, b, c, d):
+    """The file, and the sentences made from it. A home that gave no puzzle is named in both."""
     new = {k: v for k, v in rooms.items() if not v['tuned']}; n, ok = sum(v['puzzles'] for v in new.values()), sum(v['solved'] for v in new.values())
-    a, b, c, d = total
-    out = {'commit': subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%h', '--', 'game/app'], capture_output=True, text=True).stdout.strip(), 'command': 'python3 game/measure.py',
-           'sample': f'Small. {len(new)} homes from ARKitScenes, scanned with an iPad, none used while making the game: {n} puzzles, {ok} solved by the game playing its own answer in the PICO emulator. The museum is the emulator\'s own room and was used for tuning. No headset, no player.',
+    good = sum(v['puzzles'] > 0 for v in new.values()); none = len(new) - good
+    out = {'commit': commit, 'command': 'python3 game/measure.py',
+           'sample': f'Small. {len(new)} homes from ARKitScenes, scanned with an iPad, none used while making the game. {good} of them gave puzzles: {n} played, {ok} solved by the game playing its own answer in the PICO emulator. In {none} it found no puzzle. The museum is the emulator\'s own room and was used for tuning. No headset, no player.',
            'rooms': rooms,
-           'impact': {'line': f'In {len(new)} scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won {a} of {b} puzzles under the first rule and {c} of {d} under the rule now.',
+           'impact': {'line': f'In {good} scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won {a} of {b} puzzles under the first rule and {c} of {d} under the rule now.',
                       'before': {'what': 'only a cup, on the farthest surface the marble can reach in one or two turns', 'solved': a, 'of': b},
                       'after': {'what': 'the puzzles the game makes now: rings, a wanted number of turns, furniture in the way. The first of every six is a one-turn lesson', 'solved': c, 'of': d}}}
     json.dump(out, open(os.path.join(ROOT, 'docs/numbers.json'), 'w'), indent=1); print(out['impact']['line']); print(out['sample'])
 
 
-main()
+if '--words' in sys.argv:    # only the sentences again, from the run that is in the file
+    o = json.load(open(os.path.join(ROOT, 'docs/numbers.json'))); i = o['impact']; write(o['commit'], o['rooms'], i['before']['solved'], i['before']['of'], i['after']['solved'], i['after']['of'])
+else: main()
