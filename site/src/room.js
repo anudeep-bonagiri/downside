@@ -18,6 +18,10 @@ const jar = document.getElementById('jar'), inside = document.getElementById('in
 const walls = [...document.querySelectorAll('.wall')];
 const pen = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const SHOW = 600;         // ms after arrival before the room tips once on its own, onto the right wall
+let green = '#0E6B45';    // the marble colour comes from the page, which lightens it a step in the dark
+const readGreen = () => { green = getComputedStyle(document.documentElement).getPropertyValue('--marble').trim() || green; };
+readGreen(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readGreen(); if (calm.matches) draw(); });
 
 // The marbles you can see through the glass: twenty places, lowest first, so the jar empties from the top.
 const SLOTS = [];
@@ -49,6 +53,8 @@ function place() {
 }
 place();
 room.classList.add('fresh');
+// A press on the small clip goes to the big one and starts it.
+document.querySelector('.peek').addEventListener('click', () => { document.querySelector('.clip video').play().catch(() => {}); });
 // The small clip of the game plays on its own, unless the visitor asked for less motion.
 if (!calm.matches) document.getElementById('peek').play().catch(() => {});
 
@@ -57,7 +63,7 @@ const { Engine, Bodies, Body, Composite } = Matter;
 const engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
 engine.gravity.scale = 0;   // the pull is added by hand, in metres
 
-let fixed = [], way = 'down', clock = 0, holdUntil = 0, nextOut = 0, pouring = false, touched = false, told = true, lastMetre = metre;
+let fixed = [], way = 'down', clock = 0, holdUntil = 0, nextOut = 0, pouring = false, touched = false, shown = false, showAt = Infinity, told = true, lastMetre = metre;
 let marbles = [];
 const perTick = v => v * metre / 60;     // metres per second to Matter's pixels per sixtieth
 
@@ -108,13 +114,15 @@ function mood() {
   jar.dataset.lid = pouring && inJar > 0 ? 'wide' : inJar === 0 || (!pouring && COUNT - inJar >= TRICKLE) ? 'shut' : 'ajar';
 }
 
-function turn(to, tell = true) {
+/** Gravity turns. byHand is false for the one turn the page makes on its own to show what a press does. */
+function turn(to, tell = true, byHand = true) {
   way = to; holdUntil = clock + BREATH;
-  if (tell) { pouring = true; touched = true; told = false; room.classList.remove('fresh'); now.textContent = NAMES[to]; }
+  if (tell) { pouring = true; shown = true; told = false; now.textContent = NAMES[to]; }
+  if (tell && byHand) { touched = true; room.classList.remove('fresh'); }
   for (const m of marbles) Body.setVelocity(m, { x: m.velocity.x * .2, y: m.velocity.y * .2 });
   for (const b of walls) {
     b.setAttribute('aria-pressed', b.dataset.way === to);
-    b.firstElementChild.textContent = b.dataset.way === to && touched ? 'floor now' : LABELS[b.dataset.way];
+    b.firstElementChild.textContent = b.dataset.way !== to ? 'press the ' + LABELS[b.dataset.way] : shown ? 'floor now' : LABELS[b.dataset.way];
   }
   const [x, y] = WAYS[to];          // Tip watches where they are about to go
   jar.style.setProperty('--lx', (x * COS - y * SIN) * 2.4 + 'px'); jar.style.setProperty('--ly', (x * SIN + y * COS) * 2.4 + 'px');
@@ -130,6 +138,7 @@ function spill() {
 const STEP = 1000 / 120;
 function step() {
   clock += STEP;
+  if (!shown && clock >= showAt) turn('right', true, false);
   if (clock >= holdUntil) {
     const [x, y] = WAYS[way], a = PULL * metre / 1e6;   // px per ms squared
     for (const m of marbles) m.force.x += m.mass * a * x, m.force.y += m.mass * a * y;
@@ -146,7 +155,7 @@ function draw() {
   const r = RADIUS * metre;
   for (const m of marbles) {
     pen.save(); pen.translate(m.position.x, m.position.y);
-    pen.fillStyle = '#0E6B45'; pen.beginPath(); pen.arc(0, 0, r, 0, 7); pen.fill();
+    pen.fillStyle = green; pen.beginPath(); pen.arc(0, 0, r, 0, 7); pen.fill();
     pen.rotate(m.angle);        // a swirl in the glass, so you can see it roll
     pen.strokeStyle = '#5FA783'; pen.lineWidth = r * .26; pen.lineCap = 'round';
     pen.beginPath(); pen.moveTo(-r * .5, -r * .15); pen.bezierCurveTo(-r * .1, -r * .7, r * .1, r * .7, r * .5, r * .15); pen.stroke();
@@ -167,6 +176,7 @@ function rest() {
   const held = COUNT - on.size;
   told = true; mood();
   now.textContent = held ? `${COUNT - held} are on ${PLACES[way]}. Tip is in the way of the other ${held === 1 ? 'one' : held}.` : `All fifty are on ${PLACES[way]}.`;
+  if (!touched) now.textContent += ' Now you press one.';
 }
 
 let last = performance.now(), owed = 0, seen = true;
@@ -187,7 +197,8 @@ function settle() {
 
 build(); turn('down', false);
 for (let i = 0; i < 3.2 * 120; i++) step();   // the page opens 3.2 seconds into the spill, so the first ten are already on the floor
-if (calm.matches) settle(); else requestAnimationFrame(t => { last = t; frame(t); });
+showAt = clock + SHOW;
+if (calm.matches) { turn('right', true, false); settle(); } else requestAnimationFrame(t => { last = t; frame(t); });
 addEventListener('resize', () => { build(); if (calm.matches) settle(); });
 new IntersectionObserver(([e]) => {       // nothing runs while the room is scrolled away
   const was = seen; seen = e.isIntersecting;

@@ -15,15 +15,17 @@
 <main>
   <section id="room" aria-label="A room with a tipped jar of fifty marbles in it">
     <div class="say">
-      <p class="name"><b>Downside</b> <span>A game for PICO headsets</span></p>
-      <h1>Pour fifty marbles onto your wall.</h1>
-      <p class="line">Gravity is moon slow, so you can watch them pool.</p>
-      <p class="goal">In the game you turn your own room over to get one marble through the ring and into the cup before you run out of turns. Every third puzzle, fifty pour in.</p>
-      <p class="acts"><button id="tip">Spill fifty</button> <span id="now" aria-live="polite">Press any edge. It becomes the floor.</span></p>
+      <p class="name"><b>Downside</b> <span>a game for PICO headsets</span></p>
+      <h1>Press a wall. <span>It becomes the floor.</span></h1>
+      <p class="goal">In the game you turn your own room over to roll one marble through the ring into the cup. Every third puzzle, fifty pour in, moon slow.</p>
       <a class="peek" href="#clip">
-        <video id="peek" src="/pour.mp4" poster="/pour.jpg" muted loop playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>
-        <span><b>Watch the game</b> 16 seconds, recorded in the PICO emulator.</span>
+        <span class="frame">
+          <video id="peek" src="/pour.mp4" poster="/pour.jpg" muted loop playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>
+          <svg class="play" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M19 14 L35 24 L19 34 Z"/></svg>
+        </span>
+        <span class="cap"><b>Watch the real game.</b> Recorded in the PICO emulator, not on a headset yet.</span>
       </a>
+      <p class="acts"><button id="tip">Spill fifty</button> <span id="now" aria-live="polite">Watch the right wall.</span></p>
     </div>
 
     <svg id="jar" viewBox="0 0 102 62" aria-hidden="true">
@@ -45,15 +47,15 @@
     </svg>
 
     <canvas id="marbles" aria-hidden="true"></canvas>
-    <button class="wall" data-way="up" aria-label="Make the ceiling the floor"><span>ceiling</span></button>
-    <button class="wall" data-way="left" aria-label="Make the left wall the floor"><span>left wall</span></button>
-    <button class="wall" data-way="right" aria-label="Make the right wall the floor"><span>right wall</span></button>
+    <button class="wall" data-way="up" aria-label="Make the ceiling the floor"><span>press the ceiling</span></button>
+    <button class="wall" data-way="left" aria-label="Make the left wall the floor"><span>press the left wall</span></button>
+    <button class="wall" data-way="right" aria-label="Make the right wall the floor"><span>press the right wall</span></button>
     <button class="wall" data-way="down" aria-label="Make the floor the floor again"><span>floor</span></button>
   </section>
 
   <section class="clip" id="clip">
     <video src="/pour.mp4" poster="/pour.jpg" muted loop playsinline controls preload="none" aria-label="Game footage: fifty marbles pour into a bedroom and pile up on the wall that was pinched"></video>
-    <p>The game itself, recorded in the PICO emulator.</p>
+    <p>The game itself, recorded in the PICO emulator. It has not been on a headset yet. Made by Anudeep Bonagiri for the Pico Space Program hackathon.</p>
   </section>
 
   <details>
@@ -68,7 +70,7 @@
     <p>It has only been run in the PICO emulator so far, not on a headset.</p>
   </details>
   <footer>
-    <p>Downside, by Anudeep Bonagiri.</p>
+    <p><b>Downside</b>, by Anudeep Bonagiri.</p>
     <p>Made for the Pico Space Program hackathon.</p>
   </footer>
 </main>
