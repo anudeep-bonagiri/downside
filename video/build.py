@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut the video. Picture: real emulator recordings from takes/. Sound: the game's own files, placed where the log says
-the game played them, because the emulator's recorder saves no sound. Voice: voice/*.wav from record.sh, or a computer
-voice standing in until those exist. The cut stretches to fit the voice.   build.py -> video/downside.mp4 + .srt"""
+the game played them, because the emulator's recorder saves no sound. Voice: voice/*.wav from record.sh. A missing line stops
+the cut. DRAFT=1 uses a computer voice and writes build/draft.mp4 only. The cut stretches to fit the voice.   build.py -> video/downside.mp4 + .srt"""
 import json, os, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -9,11 +9,12 @@ from PIL import Image, ImageDraw, ImageFont
 from sync import events, start
 os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('build', exist_ok=True)
 SR, FPS, W, H = 48000, 30, 1920, 1080; BONE, EMBER, NIGHT, DIM = (245, 230, 199), (255, 154, 74), (14, 11, 9), (150, 138, 120)
-run = lambda c: subprocess.run(c, check=True); L = json.load(open('lines.json')); GAP = .28
+run = lambda c: subprocess.run(c, check=True); L = json.load(open('lines.json')); GAP = .28; DRAFT = bool(os.environ.get('DRAFT')); OUT = 'build/draft.mp4' if DRAFT else 'downside.mp4'
 def pcm(path, extra=()): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', path, *extra, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).copy()
 def voice(k):
     own = f'voice/{k}.wav'
     if not os.path.exists(own):
+        if not DRAFT: sys.exit(f'No recorded voice for line {k}: voice/{k}.wav is missing. Record it with record.sh. DRAFT=1 cuts a draft with a computer voice to build/draft.mp4, never to downside.mp4.')
         os.makedirs('build/say', exist_ok=True); own = f'build/say/{k}.aiff'; run(['say', '-v', os.environ.get('VOICE', 'Samantha'), '-r', '178', '-o', own, L[k]])
     a = pcm(own, ['-af', 'highpass=f=70,loudnorm=I=-17:TP=-2']); n = SR // 100
     e = np.array([np.sqrt((a[i:i + n] ** 2).mean()) for i in range(0, len(a) - n, n)]); talk = e > np.percentile(e, 95) * .07
@@ -200,8 +201,8 @@ env = np.convolve(np.abs(talk), np.ones(9600) / 9600, 'same'); duck = 1 - .55 * 
 mix = talk + (play + pad) * duck; mix = np.tanh(mix / max(1e-6, np.abs(mix).max()) * 1.15) * .85
 with wave.open('build/mix.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
 stamp = lambda t: '%02d:%02d:%02d,%03d' % (t // 3600, t // 60 % 60, t % 60, t % 1 * 1000)
-open('downside.srt', 'w').write('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{t}\n' for i, (a, b, t) in enumerate(srt, 1)))
+open('build/draft.srt' if DRAFT else 'downside.srt', 'w').write('\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{t}\n' for i, (a, b, t) in enumerate(srt, 1)))
 open('build/list.txt', 'w').write(''.join(f"file '{os.path.basename(p)}'\n" for p in parts))
-run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', 'build/list.txt', '-i', 'build/mix.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-15:TP=-1.5', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-t', f'{total:.3f}', '-movflags', '+faststart', 'downside.mp4'])
+run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', 'build/list.txt', '-i', 'build/mix.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-15:TP=-1.5', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-t', f'{total:.3f}', '-movflags', '+faststart', OUT])
 for s in shots: print(f"{s['at']:6.1f}  {s['long']:5.1f}  {s['take'] or 'screen':8} {' '.join(k for k, _ in s['said'])}")
 print(f'{total:.1f} s, game starts at {game_on:.1f} s, {mine} of {len(L)} lines in your voice')
