@@ -18,11 +18,15 @@ There are no levels in the app. The game reads the room mesh, finds its big flat
 
 `python3 game/prove.py` checks that. It lets the game play its own answers in two different emulator rooms, then solves the first puzzle with a real gaze and pinch. The recorded runs, including the ones that failed, are in [docs/PROOF.md](docs/PROOF.md).
 
-## Does the ring rule matter?
+## Does it work in a real home?
 
-In 3 scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won 30 of 54 puzzles under the first rule and 9 of 54 under the rule now. The 9 are the first puzzle of each set, which takes one turn on purpose.
+In 10 scanned homes the game had never seen, the obvious move, one pinch straight at the cup, won 79 of 92 puzzles under the first rule and 39 of 99 under the rule now. The first puzzle of every set takes one turn on purpose, and it is counted.
 
-`python3 game/measure.py` makes that number, with the emulator up, and writes [docs/numbers.json](docs/numbers.json). It loads real homes from [ARKitScenes](https://github.com/apple/ARKitScenes), scanned with an iPad, in place of the emulator's room. They were picked by their order in the set's list, before anyone looked. There were five. In two the game found no puzzle: each has about 40 cm of clear floor around the player. In the other three it played 15 of its own answers and all 15 went in the cup, at most 9.4 cm off plan. The obvious move was worked out with the game's own fall search, not played by people.
+The homes are real. They come from [ARKitScenes](https://github.com/apple/ARKitScenes), scanned with an iPad, and a debug hook loads each one in place of the emulator's room. They were picked by their order in the set's list, before the game was run in them. Of the ten, 1 gave nothing to play, 3 gave only one-turn puzzles and 6 gave longer ones. The game played 41 of its own answers there and 40 went in the cup, at most 11.3 cm off plan.
+
+It did not start that way. In the first ten homes, half gave nothing: the game took the direction of a wall from a single ray, and on a rough scan one triangle can lean ten degrees. Those homes were used to fix it, so they are not in the numbers.
+
+`python3 game/measure.py` makes these numbers and writes [docs/numbers.json](docs/numbers.json). The obvious move was worked out with the game's own fall search, not played by people.
 
 ## Where PICO's SDK does the work
 
@@ -46,7 +50,7 @@ bash game/run.sh            # debug build: build, install, launch
 bash game/run-release.sh    # the build people should play
 python3 game/prove.py       # needs the debug build, takes about two minutes
 python3 game/leave.py       # a wrong start, the home key, and coming back
-python3 game/measure.py     # the numbers above, about four minutes, needs uv
+python3 game/measure.py     # the numbers above, about eight minutes, needs uv
 ```
 
 In the emulator, the first pinch after moving the pointer can use the old gaze. Pinch again if the wrong wall answers.
@@ -54,6 +58,5 @@ In the emulator, the first pinch after moving the pointer can use the old gaze. 
 ## Limits
 
 - It has only been run in the PICO emulator, not on a headset.
-- In a very large space, like the emulator's museum courtyard, some puzzles are shorter than planned.
-- In a cramped room with little clear floor it may find no puzzle, and asks you to face more of the room.
+- In a cramped room, or one that is only half scanned, it may find only one-turn puzzles or none, and then asks you to face more of the room.
 - The room reader in `Room.kt` started from PICO's SpatialMesh sample (Apache 2.0). The notice is in the file.
