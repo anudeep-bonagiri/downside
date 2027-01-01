@@ -41,6 +41,13 @@ x, y = .5 + c[0] / -c[2] / 1.6, .5 - (c[1] - 1.65) / -c[2] / 1.6
 tap(x, y); time.sleep(.6); tap(x, y)         # the emulator uses the old gaze for the first pinch
 won = until('HOME level 1', 8); turns = [l for l in log() if l.startswith('TURN')]
 check('real gaze and pinch solves level 1', won, (turns[-1] if turns else 'no turn seen')[:70])
-until('LEVEL 2', 12); time.sleep(2); adb('shell', 'am', 'broadcast', '-a', 'com.downside.PINCH', '--ez', 'cheat', 'true')
-dark = until('DARK', 9); check('a marble in the cup without the ring is told why', dark and not any(l.startswith('HOME level 2') for l in log())); pico('capture', 'screenshot', '--out', 'shots/dark.png', '--replace')
+# The dark cup needs a puzzle with a ring. When the room gave one without, finish it through the hook and take the next.
+dark, n, skipped = False, 2, []
+while n <= 4:
+    if not until(f'LEVEL {n} ', 40): break
+    time.sleep(2); ring = ' rings 0' not in next(l for l in log() if l.startswith(f'LEVEL {n} '))
+    adb('shell', 'am', 'broadcast', '-a', 'com.downside.PINCH', '--ez', 'cheat', 'true')
+    if ring: dark = until('DARK', 9) and not any(l.startswith(f'HOME level {n} ') for l in log()); break
+    skipped.append(str(n)); until(f'HOME level {n} ', 12); n += 1
+check('a marble in the cup without the ring is told why', dark, f'puzzle {n}' + (f' (note: puzzle {", ".join(skipped)} had no ring, so its cup was lit and the marble counted)' if skipped else '')); pico('capture', 'screenshot', '--out', 'shots/dark.png', '--replace')
 sys.exit(bad > 0)
