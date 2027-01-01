@@ -4,6 +4,34 @@ Pinch any wall and it becomes the floor. A gravity puzzle played in the room you
 
 ![A living room where the ceiling has become the floor: the marble falls up, trailing light, toward a brass cup](docs/img/turn.jpg)
 
+## Run it
+
+Live page: https://anudeepb.tech/hackathon/pico. It shows the idea and a clip of the real game. The game itself runs on PICO OS 6.
+
+The page needs only Node. Tested on Node 22.13 on a Mac. No key and no account:
+
+```
+git clone https://github.com/anudeep-bonagiri/downside.git && cd downside
+cd site
+npm install
+npm run build
+npm run dev
+```
+
+The game needs a Mac with the PICO Spatial SDK 6.3, PICO Spatial Editor, a running PICO emulator (`pico-cli emulator start`), the Android SDK, Gradle 8.13, and Android Studio for its Java. The scripts look for these in the usual folders under your home folder, and for Android Studio in `~/Applications`. If yours are elsewhere, change the first lines of `game/run.sh`. From the top folder:
+
+```
+bash game/run.sh            # debug build: build, install, launch
+bash game/run-release.sh    # the build people should play
+python3 game/prove.py       # needs the debug build, takes about two minutes
+python3 game/leave.py       # a wrong start, the home key, and coming back
+python3 game/measure.py     # the numbers below, about eight minutes, needs uv
+```
+
+In the emulator, the first pinch after moving the pointer can use the old gaze. Pinch again if the wrong wall answers.
+
+## How it plays
+
 The lights go down. A glass marble is resting somewhere, and a small brass cup is stuck to a wall or the ceiling. Look at a surface and pinch. A thread of light runs to it, and that way becomes down.
 
 Your first pinch also draws the room as a height map. Walls wear lines, one every twenty centimetres. Whatever is down wears rings, spreading from the spot you pinched. Turn it again and the lines let go, sweep across, and settle the new way like plucked strings. The marble falls across the room, and fine dust drifts the same way, so you can always see which way is down.
@@ -40,20 +68,6 @@ It did not start that way. In the first ten homes, half gave nothing: the game t
 | Sound from the place that made it | [Sound.kt](game/app/src/main/java/com/downside/game/Sound.kt) `ObjectAudioComponent` |
 
 Every sound is made by [sounds.py](game/tools/sounds.py) from sine waves and noise. Nothing is recorded or borrowed.
-
-## Run it
-
-You need the PICO Spatial SDK 6.3, PICO Spatial Editor and a running PICO emulator (`pico-cli emulator start`), plus Android Studio for its Java.
-
-```
-bash game/run.sh            # debug build: build, install, launch
-bash game/run-release.sh    # the build people should play
-python3 game/prove.py       # needs the debug build, takes about two minutes
-python3 game/leave.py       # a wrong start, the home key, and coming back
-python3 game/measure.py     # the numbers above, about eight minutes, needs uv
-```
-
-In the emulator, the first pinch after moving the pointer can use the old gaze. Pinch again if the wrong wall answers.
 
 ## Limits
 
