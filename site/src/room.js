@@ -53,10 +53,12 @@ function place() {
 }
 place();
 room.classList.add('fresh');
-// A press on the small clip goes to the big one and starts it.
-document.querySelector('.peek').addEventListener('click', () => { document.querySelector('.clip video').play().catch(() => {}); });
-// The small clip of the game plays on its own, unless the visitor asked for less motion.
-if (!calm.matches) document.getElementById('peek').play().catch(() => {});
+// The small clip plays where it is. A press pauses it or starts it, and the play mark shows only while it is stopped.
+const peek = document.getElementById('peek'), box = document.querySelector('.peek');
+peek.addEventListener('play', () => box.classList.add('playing')); peek.addEventListener('pause', () => box.classList.remove('playing'));
+document.getElementById('play').addEventListener('click', e => { e.stopPropagation(); if (peek.paused) peek.play().catch(() => {}); else peek.pause(); });
+// It also plays on its own, unless the visitor asked for less motion.
+if (!calm.matches) peek.play().catch(() => {});
 
 const { default: Matter } = await import('matter-js');   // the physics loads after the room is drawn
 const { Engine, Bodies, Body, Composite } = Matter;

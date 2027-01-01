@@ -25,15 +25,15 @@
   <section id="room" aria-label="A room with a tipped jar of fifty marbles in it">
     <div class="say">
       <p class="name"><b>Downside</b> <span>a game for PICO headsets</span></p>
-      <h1>Press a wall. <span>It becomes the floor.</span></h1>
+      <h1><span>Press a wall.</span> <span>It becomes the floor.</span></h1>
       <p class="goal">In your own room, roll one marble through the ring into the cup.</p>
-      <a class="peek" href="#clip">
-        <span class="frame">
+      <div class="peek">
+        <button class="frame" id="play" type="button" aria-label="Play or pause the clip of the real game">
           <video id="peek" src="/pour.mp4" poster="/pour.jpg" muted loop playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>
           <svg class="play" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M19 14 L35 24 L19 34 Z"/></svg>
-        </span>
-        <span class="cap"><b>Watch the real game.</b> Recorded in the PICO emulator.</span>
-      </a>
+        </button>
+        <span class="cap"><b>The real game.</b> Recorded in the PICO emulator.</span>
+      </div>
       <p class="acts"><button id="tip">Spill fifty</button> <span id="now" aria-live="polite">Watch the right wall.</span></p>
     </div>
 
@@ -65,6 +65,8 @@
   <section class="clip" id="clip">
     <video src="/pour.mp4" poster="/pour.jpg" muted loop playsinline controls preload="none" aria-label="Game footage: fifty marbles pour into a bedroom and pile up on the wall that was pinched"></video>
     <p>The game itself, recorded in the PICO emulator. It has not been on a headset yet. Made by Anudeep Bonagiri for the Pico Space Program hackathon.</p>
+    <p>In 10 scanned homes it was never tuned on, the game solved 45 of 47 of its own puzzles in the PICO emulator. Played by the game itself, not by people. <a href="https://github.com/anudeep-bonagiri/downside/blob/master/docs/numbers.json" target="_blank" rel="noopener">See the numbers</a>.</p>
+    <p>To play it, build it from the code. <a href="https://github.com/anudeep-bonagiri/downside#run-it" target="_blank" rel="noopener">The steps are in the README</a>.</p>
   </section>
 
   <details>
