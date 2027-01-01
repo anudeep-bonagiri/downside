@@ -1,35 +1,88 @@
-@import '@fontsource/familjen-grotesk/400.css';
-@import '@fontsource/familjen-grotesk/500.css';
+@import '@fontsource/familjen-grotesk/latin-400.css';
+@import '@fontsource/familjen-grotesk/latin-600.css';
 
-:root { --paper: #F4D9C6; --ink: #2B1A17; --accent: #0E6B45; --wall: #E6C3AC; }
+:root { --paper: #F4D9C6; --ink: #2B1A17; --accent: #0E6B45; --wall: #E3BFA8; --glass: #FBF0E7; --t: 26px; }
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--paper); color: var(--ink); font: 400 18px/1.5 'Familjen Grotesk', sans-serif; }
+html { scroll-behavior: smooth; }
+body { background: var(--paper); color: var(--ink); font: 400 18px/1.45 'Familjen Grotesk', sans-serif; }
 
-#room { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
-#marbles { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The room: every edge is a wall, the whole screen is the scene. */
+#room { position: relative; isolation: isolate; height: 100svh; min-height: 560px; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+#marbles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 
-.wall { position: absolute; border: 0; background: var(--wall); cursor: pointer; transition: background .2s ease-out; }
-.wall:hover { background: #DDB39A; }
-.wall[aria-pressed="true"] { background: var(--ink); }
-.wall:focus-visible, #tip:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
-.wall[data-way="up"], .wall[data-way="down"] { left: 0; right: 0; height: 44px; }
-.wall[data-way="up"] { top: 0; }
-.wall[data-way="down"] { bottom: 0; }
-.wall[data-way="left"], .wall[data-way="right"] { top: 44px; bottom: 44px; width: 44px; }
-.wall[data-way="left"] { left: 0; }
-.wall[data-way="right"] { right: 0; }
+.wall { position: absolute; z-index: 4; border: 0; padding: 0; cursor: pointer; color: var(--ink); --fill: var(--wall);
+  font: 400 13px/26px 'Familjen Grotesk', sans-serif; letter-spacing: .04em; transition: color .18s ease-out; }
+.wall span { position: absolute; display: block; white-space: nowrap; }
+.wall::before { content: ''; position: absolute; background: var(--fill); transition: background .18s ease-out; }
+.wall[data-way="up"], .wall[data-way="down"] { left: 0; right: 0; height: 44px; background: none; }
+.wall[data-way="left"], .wall[data-way="right"] { top: var(--t); bottom: var(--t); width: 44px; background: none; }
+.wall[data-way="up"] { top: 0; } .wall[data-way="down"] { bottom: 0; }
+.wall[data-way="left"] { left: 0; } .wall[data-way="right"] { right: 0; }
+.wall[data-way="up"]::before { inset: 0 0 auto 0; height: var(--t); }
+.wall[data-way="down"]::before { inset: auto 0 0 0; height: var(--t); }
+.wall[data-way="left"]::before { inset: 0 auto 0 0; width: var(--t); }
+.wall[data-way="right"]::before { inset: 0 0 0 auto; width: var(--t); }
+.wall[data-way="up"] span { top: 0; left: 50%; translate: -50% 0; }
+.wall[data-way="down"] span { bottom: 0; left: 50%; translate: -50% 0; }
+.wall[data-way="left"] span { left: 0; top: 50%; width: var(--t); writing-mode: vertical-rl; rotate: 180deg; translate: 0 -50%; }
+.wall[data-way="right"] span { right: 0; top: 50%; width: var(--t); writing-mode: vertical-rl; translate: 0 -50%; }
+.wall[aria-pressed="true"] { --fill: var(--ink); color: var(--paper); }
+@media (hover: hover) { .wall:not([aria-pressed="true"]):hover { --fill: #D6AC92; } }
+.wall:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.wall[aria-pressed="true"]:focus-visible { outline-color: var(--paper); }
+#tip:focus-visible, .acts a:focus-visible, summary:focus-visible, video:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.say { position: absolute; top: 40%; left: 50%; width: min(78vw, 620px); transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
-h1 { font-weight: 500; font-size: clamp(34px, 6.4vw, 68px); line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; }
-.say p { margin: 14px auto 22px; max-width: 26em; text-wrap: balance; }
-#tip { pointer-events: auto; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 500 18px 'Familjen Grotesk', sans-serif; padding: 15px 28px; cursor: pointer; transition: scale .15s ease-out; }
+/* The edges knock once on arrival, one after the other, to say they can be pressed. */
+@keyframes knock { 50% { background: #CFA389; } }
+#room.fresh .wall::before { animation: knock .7s ease-in-out 2; }
+#room.fresh .wall[data-way="right"]::before { animation-delay: 1.2s; }
+#room.fresh .wall[data-way="up"]::before { animation-delay: 1.5s; }
+#room.fresh .wall[data-way="left"]::before { animation-delay: 1.8s; }
+#room.fresh .wall[data-way="down"]::before { animation-delay: 2.1s; }
+
+.say { position: absolute; top: calc(var(--t) + 14px); left: calc(var(--t) + 18px); right: calc(var(--t) + 18px); pointer-events: none; }
+.name { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.name b { font-weight: 600; }
+h1 { margin-top: clamp(20px, 5svh, 56px); max-width: 9.5em; font-weight: 600; font-size: clamp(40px, 8.6vw, 104px); line-height: .98; letter-spacing: -.03em; text-wrap: balance; }
+.line { margin-top: 14px; max-width: 19em; font-size: clamp(18px, 1.7vw, 22px); text-wrap: balance; }
+.acts { position: relative; z-index: 5; margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 17px; }
+#tip { pointer-events: auto; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 18px 'Familjen Grotesk', sans-serif; padding: 14px 24px; min-height: 48px; cursor: pointer; transition: scale .15s ease-out; }
 #tip:active { scale: .97; }
+.acts a { pointer-events: auto; color: var(--ink); font-weight: 600; text-underline-offset: 4px; padding: 12px 0; }
+#now { margin-top: 10px; font-size: 15px; min-height: 1.45em; }
+/* the words sit on the back wall behind the marbles; the button and link stay in front */
+.say > :not(.acts) { position: relative; z-index: 1; }
 
-.clip { max-width: 1040px; margin: 0 auto; padding: 56px 20px 24px; }
-.clip video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
-.clip p { margin-top: 10px; }
+#jar { position: absolute; z-index: 2; overflow: visible; cursor: pointer; transform-origin: 0 100%; rotate: -48deg; }
+#jar .streak { fill: none; stroke: var(--wall); stroke-width: 2.6; stroke-linecap: round; }
+#jar .glass { fill: var(--glass); stroke: var(--ink); stroke-width: 3; }
+#jar .label { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
+#inside circle { fill: var(--accent); }
+#eyes, #limb, #mouth > * { transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .12s linear; }
+#eyes { fill: var(--ink); transform: translate(var(--lx, 0px), var(--ly, 2px)); }
+#eyes .shine { fill: var(--glass); }
+#mouth .smile { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+#mouth .oh { fill: var(--ink); opacity: 0; transform-origin: 44px 39.5px; transform: scale(.4); }
+#jar[data-mood="oh"] .smile { opacity: 0; }
+#jar[data-mood="oh"] .oh { opacity: 1; transform: scale(1); }
+#limb { fill: var(--ink); transform-origin: 104px 6px; transform: rotate(-100deg); }
+#jar[data-lid="wide"] #limb { transform: rotate(-138deg); }
+#jar[data-lid="shut"] #limb { transform: rotate(-70deg); }
+
+.clip { max-width: 1040px; margin: 0 auto; padding: 64px 20px 24px; scroll-margin-top: 0; }
+.clip video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); border: var(--t) solid var(--wall); border-right-color: var(--ink); }
+.clip p { margin-top: 12px; }
 
 details { max-width: 680px; margin: 0 auto; padding: 16px 20px 72px; }
-summary { cursor: pointer; font-weight: 500; font-size: 22px; padding: 12px 0; }
+summary { cursor: pointer; font-weight: 600; font-size: 22px; padding: 12px 0; }
 ol { padding-left: 1.2em; }
 li, details p { margin-top: 12px; }
+
+@media (max-width: 520px) {
+  .clip { padding: 40px 0 16px; } .clip p { padding: 0 20px; }
+  .clip video { border-width: 12px 12px 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before { animation: none !important; transition: none !important; }
+}

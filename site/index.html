@@ -11,20 +11,41 @@
 </head>
 <body>
 <main>
-  <section id="room" aria-label="A room with fifty marbles in it">
-    <canvas id="marbles" aria-hidden="true"></canvas>
-    <button class="wall" data-way="up" aria-label="Make the ceiling the floor"></button>
-    <button class="wall" data-way="left" aria-label="Make the left wall the floor"></button>
-    <button class="wall" data-way="right" aria-label="Make the right wall the floor"></button>
-    <button class="wall" data-way="down" aria-label="Make the floor the floor again"></button>
+  <section id="room" aria-label="A room with a tipped jar of fifty marbles in it">
     <div class="say">
-      <h1>Press a wall. It becomes the floor.</h1>
-      <p id="now" aria-live="polite">Downside is this game, in your own room, for PICO headsets.</p>
-      <button id="tip">Tip the room</button>
+      <p class="name"><b>Downside</b> <span>A game for PICO headsets</span></p>
+      <h1>Pour fifty marbles onto your wall.</h1>
+      <p class="line">Gravity is moon slow, so you can watch them pool.</p>
+      <p class="acts"><button id="tip">Spill fifty</button> <a href="#clip">Watch the real game</a></p>
+      <p id="now" aria-live="polite">Press any edge. It becomes the floor.</p>
     </div>
+
+    <svg id="jar" viewBox="0 0 102 62" aria-hidden="true">
+      <rect class="glass" x="84" y="12" width="13" height="38"/>
+      <rect class="glass" x="1.5" y="1.5" width="84" height="59" rx="13"/>
+      <rect class="glass" x="95" y="7.5" width="6" height="47" rx="2"/>
+      <path class="streak" d="M15 9.5 H46"/>
+      <g id="inside"></g>
+      <rect class="label" x="25" y="13" width="38" height="36" rx="4"/>
+      <g id="eyes">
+        <circle cx="36" cy="27" r="4.6"/><circle cx="52" cy="27" r="4.6"/>
+        <circle class="shine" cx="37.4" cy="25.6" r="1.5"/><circle class="shine" cx="53.4" cy="25.6" r="1.5"/>
+      </g>
+      <g id="mouth">
+        <path class="smile" d="M38 37 Q44 43.5 50 37"/>
+        <ellipse class="oh" cx="44" cy="39.5" rx="3.6" ry="4.2"/>
+      </g>
+      <g id="limb"><rect x="101.5" y="5" width="7" height="52" rx="3"/></g>
+    </svg>
+
+    <canvas id="marbles" aria-hidden="true"></canvas>
+    <button class="wall" data-way="up" aria-label="Make the ceiling the floor"><span>ceiling</span></button>
+    <button class="wall" data-way="left" aria-label="Make the left wall the floor"><span>left wall</span></button>
+    <button class="wall" data-way="right" aria-label="Make the right wall the floor"><span>right wall</span></button>
+    <button class="wall" data-way="down" aria-label="Make the floor the floor again"><span>floor</span></button>
   </section>
 
-  <section class="clip">
+  <section class="clip" id="clip">
     <video src="/pour.mp4" poster="/pour.jpg" muted loop playsinline controls preload="none" aria-label="Game footage: fifty marbles pour into a bedroom and pile up on the wall that was pinched"></video>
     <p>The game itself, recorded in the PICO emulator.</p>
   </section>
