@@ -14,9 +14,11 @@ The page needs only Node. Tested on Node 22.13 on a Mac. No key and no account:
 git clone https://github.com/anudeep-bonagiri/downside.git && cd downside
 cd site
 npm install
-npm run build
-npm run dev
+npx vite build
+npx vite
 ```
+
+The last line starts the page and prints its address.
 
 The game needs a Mac with the PICO Spatial SDK 6.3, PICO Spatial Editor, a running PICO emulator (`pico-cli emulator start`), the Android SDK, Gradle 8.13, and Android Studio for its Java. The scripts look for these in the usual folders under your home folder, and for Android Studio in `~/Applications`. If yours are elsewhere, change the first lines of `game/run.sh`. From the top folder:
 
