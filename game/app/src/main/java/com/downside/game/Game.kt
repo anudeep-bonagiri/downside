@@ -766,6 +766,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Test hook: put the marble in the cup without going through any ring. */
     fun cheat() {
         val z = puzzle ?: return
+        onPlan = false
         used++
         flips--
         gravity.turn(z.cup.down, z.cup.to, z.cup.to)
