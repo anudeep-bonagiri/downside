@@ -1,175 +1,143 @@
 {
- "commit": "960376d",
+ "commit": "861194e",
  "command": "python3 game/measure.py",
- "sample": "Small. 10 homes from ARKitScenes, scanned with an iPad, that the game was never tuned on: 1 gave nothing to play, 3 gave only one-turn puzzles, 6 gave longer ones. 42 puzzles played in them by the game itself, its own answer, in the PICO emulator: 41 solved. The museum is the emulator's own room and was used for tuning. No headset, no player.",
+ "sample": "Small. 10 homes from ARKitScenes, scanned with an iPad, that the game was never tuned on: 2 gave nothing to play, 3 gave only one-turn puzzles, 5 gave longer ones. 47 puzzles played in them by the game itself, its own answer, in the PICO emulator: 45 solved. The museum is the emulator's own room and was used for tuning. No headset, no player.",
  "rooms": {
   "museum_day": {
    "tuned": true,
-   "puzzles": 5,
+   "puzzles": 6,
    "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 0.5,
-   "min_fps": 47,
-   "turns_needed": [
-    1,
-    2,
-    2,
-    3,
-    3,
-    3
-   ],
-   "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 1
-  },
-  "home_42445021": {
-   "tuned": false,
-   "puzzles": 5,
-   "only_one_turn": true,
-   "solved": 5,
-   "max_off_cm": 0,
+   "solved": 6,
+   "max_off_cm": 0.0,
    "min_fps": 48,
    "turns_needed": [
     1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
-  },
-  "home_42445028": {
-   "tuned": false,
-   "puzzles": 5,
-   "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 7.0,
-   "min_fps": 50,
-   "turns_needed": [
-    1,
     2,
     2,
+    3,
     3,
     3
    ],
    "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
   },
-  "home_42445429": {
+  "home_42897561": {
    "tuned": false,
-   "puzzles": 5,
+   "puzzles": 6,
    "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 7.5,
-   "min_fps": 49,
-   "turns_needed": [
-    1,
-    1,
-    2,
-    2,
-    3,
-    3
-   ],
-   "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 1
-  },
-  "home_42445966": {
-   "tuned": false,
-   "puzzles": 5,
-   "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 6.6,
-   "min_fps": 46,
-   "turns_needed": [
-    1,
-    2,
-    2,
-    2,
-    2
-   ],
-   "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
-  },
-  "home_42445984": {
-   "tuned": false,
-   "puzzles": 5,
-   "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 4.8,
-   "min_fps": 50,
-   "turns_needed": [
-    1,
-    2,
-    2,
-    3,
-    3
-   ],
-   "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
-  },
-  "home_42446016": {
-   "tuned": false,
-   "puzzles": 0,
-   "solved": 0,
-   "max_off_cm": 0,
-   "min_fps": 0,
-   "note": "no puzzle found: NO PUZZLE down (0.00,-1.00,0.00) 8 starts, walls at 1.6, 4.3, -1.0, first (-0.10,0.09,-1.28) falls (0.00,-1.00,0.00) ray 0.09000002 normal (-0.02,1.00,-0.03) ba"
-  },
-  "home_42446056": {
-   "tuned": false,
-   "puzzles": 2,
-   "only_one_turn": true,
-   "solved": 1,
-   "max_off_cm": 5.2,
-   "min_fps": 56,
-   "turns_needed": [
-    1,
-    1
-   ],
-   "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
-  },
-  "home_42446093": {
-   "tuned": false,
-   "puzzles": 5,
-   "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 12.7,
+   "solved": 6,
+   "max_off_cm": 5.0,
    "min_fps": 51,
    "turns_needed": [
     1,
     2,
     2,
     2,
+    2,
     2
    ],
    "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
   },
-  "home_42446100": {
+  "home_42897599": {
    "tuned": false,
-   "puzzles": 5,
+   "puzzles": 6,
    "only_one_turn": false,
-   "solved": 5,
-   "max_off_cm": 9.9,
-   "min_fps": 49,
+   "solved": 6,
+   "max_off_cm": 5.8,
+   "min_fps": 48,
    "turns_needed": [
     1,
     2,
     2,
     3,
+    3,
     3
    ],
    "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 0
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
   },
-  "home_42446137": {
+  "home_42897647": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 3.9,
+   "min_fps": 47,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
+  },
+  "home_42897672": {
    "tuned": false,
    "puzzles": 5,
    "only_one_turn": true,
-   "solved": 5,
+   "solved": 3,
+   "max_off_cm": 45.9,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 2,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
+  },
+  "home_42897692": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": true,
+   "solved": 6,
    "max_off_cm": 0,
-   "min_fps": 53,
+   "min_fps": 50,
    "turns_needed": [
     1,
     1,
@@ -179,20 +147,124 @@
     1
    ],
    "swapped_as_unfair": 0,
-   "planned_again_before_the_first_turn": 1
+   "planned_again_before_the_first_turn": 1,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
+  },
+  "home_42898486": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 11.0,
+   "min_fps": 49,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    3
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
+  },
+  "home_42898519": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 3.5,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 1,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
+  },
+  "home_42898538": {
+   "tuned": false,
+   "puzzles": 0,
+   "solved": 0,
+   "max_off_cm": 0,
+   "min_fps": 0,
+   "note": "no puzzle found: NO PUZZLE down (0.00,-1.00,0.00) 6 starts, walls at 1.7, 1.0, 1.5, -1.0, first (-0.07,0.02,-1.32) falls (0.00,-1.00,0.00) ray 0.09 normal (-0.01,1.00,-0.02) bal",
+   "played_again_because_slow": 0
+  },
+  "home_42898570": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": true,
+   "solved": 6,
+   "max_off_cm": 0,
+   "min_fps": 49,
+   "turns_needed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   },
+   "played_again_because_slow": 0
+  },
+  "home_42898811": {
+   "tuned": false,
+   "puzzles": 0,
+   "solved": 0,
+   "max_off_cm": 0,
+   "min_fps": 0,
+   "note": "no puzzle found: NO PUZZLE down (0.11,0.00,0.99) 6 starts, walls at 0.7, first (0.08,1.55,0.64) falls (0.11,0.00,0.99) ray 0.08999998 normal (-0.10,0.33,-0.94) ball 0.0050283065",
+   "played_again_because_slow": 0
   }
  },
  "impact": {
-  "line": "In 10 scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won 74 of 90 puzzles under the first rule and 40 of 100 under the rule now.",
+  "line": "In 10 scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won 57 of 86 puzzles under the first rule and 44 of 94 under the rule now.",
   "before": {
    "what": "only a cup, on the farthest surface the marble can reach in one or two turns",
-   "solved": 74,
-   "of": 90
+   "solved": 57,
+   "of": 86
   },
   "after": {
    "what": "the puzzles the game makes now: rings, a wanted number of turns, furniture in the way. The first of every six is a one-turn lesson",
-   "solved": 40,
-   "of": 100
+   "solved": 44,
+   "of": 94
   }
  }
 }

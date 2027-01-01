@@ -20,9 +20,9 @@ There are no levels in the app. The game reads the room mesh, finds its big flat
 
 ## Does it work in a real home?
 
-In 10 scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won 74 of 90 puzzles under the first rule and 40 of 100 under the rule now. The first rule was only a cup, on the farthest surface the marble can reach. Now there is a ring to go through first, and a wanted number of turns. The first puzzle of every set takes one turn on purpose, and it is counted.
+In 10 scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won 57 of 86 puzzles under the first rule and 44 of 94 under the rule now. The first rule was only a cup, on the farthest surface the marble can reach. Now there is a ring to go through first, and a wanted number of turns. The first puzzle of every set takes one turn on purpose, and it is counted.
 
-The homes are real. They come from [ARKitScenes](https://github.com/apple/ARKitScenes), scanned with an iPad, and a debug hook loads each one in place of the emulator's room. They were picked by their order in the set's list, before the game was run in them. Of the ten, 1 gave nothing to play, 3 gave only one-turn puzzles and 6 gave longer ones. The game played 42 of its own answers there and 41 went in the cup. Those 41 landed at most 12.7 cm off plan. This is the second run in those homes. The first, with nothing tuned in between, gave 79 of 92 and 39 of 99. The numbers move a little from run to run. When a puzzle fails, the marble has come down as far as 40 cm from where it should, and the game then swaps in another puzzle.
+The homes are real. They come from [ARKitScenes](https://github.com/apple/ARKitScenes), scanned with an iPad, and a debug hook loads each one in place of the emulator's room. They were picked by their order in the set's list, before the game was run in them. Of the ten, 2 gave nothing to play, 3 gave only one-turn puzzles and 5 gave longer ones. The game played 47 of its own answers there and 45 went in the cup. In the homes where none failed, they landed at most 11 cm off plan. When a puzzle fails, the marble has come down as far as 46 cm from where it should, and the game then swaps in another puzzle. Ten other homes, earlier, gave 74 of 90 and 40 of 100, and 41 of 42 in the cup.
 
 It did not start that way. In the first ten homes, half gave nothing: the game took the direction of a wall from a single ray, and on a rough scan one triangle can lean ten degrees. Those homes, and ten more after them, were used to fix it, so they are not in the numbers.
 
@@ -58,5 +58,6 @@ In the emulator, the first pinch after moving the pointer can use the old gaze. 
 ## Limits
 
 - It has only been run in the PICO emulator, not on a headset.
+- A small light marks the spot to pinch for each turn, so the game shows its own answer as you go.
 - In a cramped room, or one that is only half scanned, it may find only one-turn puzzles or none, and then asks you to face more of the room.
 - The room reader in `Room.kt` started from PICO's SpatialMesh sample (Apache 2.0). The notice is in the file.
