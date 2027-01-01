@@ -172,7 +172,7 @@ PASS a marble in the cup without the ring is told why
 ```
 
 ## 2026-12-31 20:01 FAIL command: `python3 game/prove.py`
-Commit: 32d6560
+Commit: ad576c4
 Exit 1 in 122 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 30 s at triple speed with the planned answer, 0 failed, landings at most 0.5 cm off plan and 0.5 cm off the surface, 1 pours of 50, frame rate 47 to 58, 5 different of 5, without a ring after the first: 0
@@ -182,7 +182,7 @@ FAIL a marble in the cup without the ring is told why
 ```
 
 ## 2026-12-31 20:03 PASS command: `python3 game/prove.py`
-Commit: 960376d
+Commit: 1c4bbc3
 Exit 0 in 115 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 30 s at triple speed with the planned answer, 0 failed, landings at most 1.0 cm off plan and 1.0 cm off the surface, 1 pours of 50, frame rate 50 to 58, 5 different of 5, without a ring after the first: 0
@@ -192,7 +192,7 @@ PASS a marble in the cup without the ring is told why
 ```
 
 ## 2026-12-31 22:40 PASS command: `python3 game/prove.py`
-Commit: a24e9e9
+Commit: f0af5cc
 Exit 0 in 117 s
 ```
 PASS livingroom_day: 5 puzzles in a row solved in 30 s at triple speed with the planned answer, 0 failed, landings at most 0.5 cm off plan and 0.5 cm off the surface, 1 pours of 50, frame rate 47 to 58, 5 different of 5, without a ring after the first: 0

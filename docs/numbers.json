@@ -1,5 +1,5 @@
 {
- "commit": "861194e",
+ "commit": "de22537",
  "command": "python3 game/measure.py",
  "sample": "Small. 10 homes from ARKitScenes, scanned with an iPad, that the game was never tuned on: 2 gave nothing to play, 3 gave only one-turn puzzles, 5 gave longer ones. 47 puzzles played in them by the game itself, its own answer, in the PICO emulator: 45 solved. The museum is the emulator's own room and was used for tuning. No headset, no player.",
  "rooms": {

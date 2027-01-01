@@ -7,7 +7,7 @@ Its licence allows this use. Nothing from it is in the app or the repo; the scan
 Which homes: one scan, the first, of each home (visit_id) in the set's own validation list, in the list's order.
 Homes 1 to 10 were used on 2026-12-31 to find out why real rooms gave so few puzzles, and the search was changed on them.
 Homes 11 to 20 were the first test, the same evening: 5 gave nothing to play, 2 only one-turn puzzles, 3 longer ones, 25 of 25 solved.
-The game was changed again after that (commit after 7dec54c), so they are spent too.
+The game was changed again after that (commit after f225535), so they are spent too.
 Homes 21 to 30 were the test after that, for four runs on the same evening. The last one failed (game/measure.py says how), and what
 went wrong in them was looked at, so they are spent as well. Homes 31 to 40 were played by a tester.
 Homes 41 to 50 are the test now. They were fixed here, and committed, before the game was ever run in them. None is left out.
