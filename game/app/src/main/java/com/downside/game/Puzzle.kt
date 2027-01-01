@@ -10,7 +10,7 @@ class Leg(val from: Vector3, val to: Vector3, val down: Vector3)
 
 /** How far around a landing must be flat: what we would like, and what will do. */
 const val WIDE_PATCH = 0.135f
-const val PATCH = 0.105f
+const val PATCH = 0.100f
 
 /** The ball the search pushes through the room. A little bigger than the marble: a smaller one passes edges the real marble clips. */
 const val PROBE = HERO * 1.03f
@@ -71,6 +71,9 @@ class Puzzles(private val room: Room) {
             d to all.count { Vector3.dot(it, d) > ROUGH }
         }.filter { it.second >= 4 }.sortedByDescending { it.second }
         val out = ArrayList<Vector3>()
+        // The floor is always one of them, however much furniture hides it. Every puzzle starts from it.
+        val floor = Vector3(0f, -1f, 0f)
+        if (faces.none { it.first.y < -0.95f } && room.cast(eye, floor) != null) out.add(floor)
         for ((d, _) in faces) if (out.none { Vector3.dot(it, d) > 0.9f }) out.add(d)
         return out.take(8)
     }
@@ -271,7 +274,9 @@ class Puzzles(private val room: Room) {
         val side = Vector3(-f.z, 0f, f.x)
         val out = ArrayList<Vector3>()
         for (far in listOf(1.3f, 1.7f, 2.1f, 2.5f, 2.9f, 3.3f, 3.7f)) for (x in listOf(-0.55f, -0.4f, -0.25f, -0.1f, 0f, 0.1f, 0.25f, 0.4f, 0.55f)) {
-            val p = eye + f * far + side * (x * far) - Vector3(0f, 0.1f, 0f)
+            // Never quite the same place twice, so every try asks about a new bit of the room.
+            val away = far + (seed.nextFloat() - 0.5f) * 0.36f
+            val p = eye + f * away + side * ((x + (seed.nextFloat() - 0.5f) * 0.13f) * away) - Vector3(0f, 0.1f, 0f)
             if (seen(eye, p) && fall(p, down) != null) out.add(p)
         }
         return out.shuffled(seed).take(48)

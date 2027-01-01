@@ -6,18 +6,20 @@ Its licence allows this use. Nothing from it is in the app or the repo; the scan
 
 Which homes: one scan, the first, of each home (visit_id) in the set's own validation list, in the list's order.
 Homes 1 to 10 were used on 2026-12-31 to find out why real rooms gave so few puzzles, and the search was changed on them.
-Homes 11 to 20 are the test. They were fixed here, and committed, before the game was ever run in them. None is left out.
+Homes 11 to 20 were the first test, the same evening: 5 gave nothing to play, 2 only one-turn puzzles, 3 longer ones, 25 of 25 solved.
+The game was changed again after that (commit after 7dec54c), so they are spent too.
+Homes 21 to 30 are the test. They were fixed here, and committed, before the game was ever run in them. None is left out.
 
 What is done to a scan: the floor is put at height 0, the player stands on the clearest patch of floor and faces the
 longest way along the walls, and the mesh is thinned to about 30,000 triangles, near what a headset gives.
 
-    uv run --with numpy --with scipy --with fast-simplification game/rooms.py OUTDIR test|tuned      (game/measure.py calls it)"""
+    uv run --with numpy --with scipy --with fast-simplification game/rooms.py OUTDIR test|spent|tuned      (game/measure.py calls it)"""
 import csv, io, os, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, fast_simplification
 from scipy import ndimage
 
-HOMES = {'tuned': (0, 10), 'test': (10, 20)}
+HOMES = {'tuned': (0, 10), 'spent': (10, 20), 'test': (20, 30)}
 LIST = 'https://github.com/apple/ARKitScenes/raw/main/threedod/3dod_train_val_splits.csv'
 MESH = 'https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/{0}/{0}_3dod_mesh.ply'
 TRIANGLES = 30000
