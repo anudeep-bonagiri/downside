@@ -117,14 +117,17 @@ def main():
 def write(commit, rooms, a, b, c, d):
     """The file, and the sentences made from it. A home that gave no puzzle is named in both."""
     new = {k: v for k, v in rooms.items() if not v['tuned']}; n, ok = sum(v['puzzles'] for v in new.values()), sum(v['solved'] for v in new.values())
+    was, got = json.load(open(os.path.join(ROOT, 'docs/no_plan_before.json')))['no_plan'], mark(new)
     good = sum(v['puzzles'] > 0 for v in new.values()); none = len(new) - good; one = sum(v['puzzles'] > 0 and bool(v.get('only_one_turn')) for v in new.values())
     out = {'commit': commit, 'command': 'python3 game/measure.py',
            'sample': f'Small. {len(new)} homes from ARKitScenes, scanned with an iPad, that the game was never tuned on: {none} gave nothing to play, {one} gave only one-turn puzzles, {good - one} gave longer ones. {n} puzzles played in them by the game itself, its own answer, in the PICO emulator: {ok} solved. The museum is the emulator\'s own room and was used for tuning. No headset, no player.',
            'rooms': rooms,
+           'no_plan': {'what': 'a player who works nothing out plays the first try of every puzzle from the third on that needs two turns or more. Before is the game that lit the spot for every turn (docs/no_plan_before.json)',
+                       'line': f'A player who works nothing out won {was["won"]} of {was["of"]} first tries when a light marked every turn, and {got["won"]} of {got["of"]} now.', 'before': was, 'after': got},
            'impact': {'line': f'In {len(new)} scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won {a} of {b} puzzles under the first rule and {c} of {d} under the rule now.',
                       'before': {'what': 'only a cup, on the farthest surface the marble can reach in one or two turns', 'solved': a, 'of': b},
                       'after': {'what': 'the puzzles the game makes now: rings, a wanted number of turns, furniture in the way. The first of every six is a one-turn lesson', 'solved': c, 'of': d}}}
-    json.dump(out, open(os.path.join(ROOT, 'docs/numbers.json'), 'w'), indent=1); print(out['impact']['line']); print(out['sample'])
+    json.dump(out, open(os.path.join(ROOT, 'docs/numbers.json'), 'w'), indent=1); print(out['impact']['line']); print(out['no_plan']['line'], got); print(out['sample'])
 
 
 if '--words' in sys.argv:    # only the sentences again, from the run that is in the file

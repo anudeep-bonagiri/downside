@@ -1,0 +1,297 @@
+{
+ "commit": "ceaf21d",
+ "command": "python3 game/measure.py",
+ "sample": "Small. 10 homes from ARKitScenes, scanned with an iPad, that the game was never tuned on: 1 gave nothing to play, 3 gave only one-turn puzzles, 6 gave longer ones. 42 puzzles played in them by the game itself, its own answer, in the PICO emulator: 38 solved. The museum is the emulator's own room and was used for tuning. No headset, no player.",
+ "rooms": {
+  "museum_day": {
+   "tuned": true,
+   "puzzles": 5,
+   "only_one_turn": false,
+   "solved": 5,
+   "max_off_cm": 0.7,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    3
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 1,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 3
+   }
+  },
+  "home_42445021": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": true,
+   "solved": 2,
+   "max_off_cm": 0,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 4,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
+  },
+  "home_42445028": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 4.1,
+   "min_fps": 49,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 2
+   }
+  },
+  "home_42445429": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 7.8,
+   "min_fps": 51,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 4
+   }
+  },
+  "home_42445966": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 8.6,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 4
+   }
+  },
+  "home_42445984": {
+   "tuned": false,
+   "puzzles": 5,
+   "only_one_turn": false,
+   "solved": 5,
+   "max_off_cm": 2.5,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 1,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 1
+   }
+  },
+  "home_42446016": {
+   "tuned": false,
+   "puzzles": 0,
+   "solved": 0,
+   "max_off_cm": 0,
+   "min_fps": 0,
+   "note": "no puzzle found: NO PUZZLE down (0.00,-1.00,0.00) 10 starts, walls at 1.6, 4.3, -1.0, first (0.12,0.08,-2.72) falls (0.00,-1.00,0.00) ray 0.089999996 normal (-0.08,1.00,-0.00) b"
+  },
+  "home_42446056": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": true,
+   "solved": 1,
+   "max_off_cm": 239.0,
+   "min_fps": 32,
+   "turns_needed": [
+    1,
+    1
+   ],
+   "swapped_as_unfair": 1,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
+  },
+  "home_42446093": {
+   "tuned": false,
+   "puzzles": 7,
+   "only_one_turn": false,
+   "solved": 4,
+   "max_off_cm": 57.3,
+   "min_fps": 22,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    4
+   ],
+   "swapped_as_unfair": 2,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 5,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 1
+   }
+  },
+  "home_42446100": {
+   "tuned": false,
+   "puzzles": 6,
+   "only_one_turn": false,
+   "solved": 6,
+   "max_off_cm": 5.9,
+   "min_fps": 46,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 4
+   }
+  },
+  "home_42446137": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": true,
+   "solved": 2,
+   "max_off_cm": 0,
+   "min_fps": 49,
+   "turns_needed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 4,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
+  }
+ },
+ "no_plan": {
+  "what": "a player who works nothing out plays the first try of every puzzle from the third on that needs two turns or more. Before is the game that lit the spot for every turn (docs/no_plan_before.json)",
+  "line": "A player who works nothing out won 24 of 25 first tries when a light marked every turn, and 1 of 25 now.",
+  "before": {
+   "won": 24,
+   "of": 25,
+   "own_answer_won": 18,
+   "own_answer_played": 19,
+   "homes_with_longer_puzzles": 6,
+   "homes": 10,
+   "passed": false
+  },
+  "after": {
+   "won": 1,
+   "of": 25,
+   "own_answer_won": 38,
+   "own_answer_played": 42,
+   "homes_with_longer_puzzles": 6,
+   "homes": 10,
+   "passed": false
+  }
+ },
+ "impact": {
+  "line": "In 10 scanned homes the game was never tuned on, the obvious move, one pinch straight at the cup, won 73 of 95 puzzles under the first rule and 39 of 99 under the rule now.",
+  "before": {
+   "what": "only a cup, on the farthest surface the marble can reach in one or two turns",
+   "solved": 73,
+   "of": 95
+  },
+  "after": {
+   "what": "the puzzles the game makes now: rings, a wanted number of turns, furniture in the way. The first of every six is a one-turn lesson",
+   "solved": 39,
+   "of": 99
+  }
+ }
+}
