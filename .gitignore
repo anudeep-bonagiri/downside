@@ -43,3 +43,8 @@ docs/LOOK.md
 video/SCRIPT.md
 video/lines.json
 video/downside.srt
+# the December 24 cut: the video is now made from docs/script.json by other tools
+video/build.py
+video/split.py
+video/sync.py
+video/record.sh

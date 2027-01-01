@@ -2,7 +2,8 @@
 """Real homes for the game to be tested in.
 
 They come from ARKitScenes (Apple, 2021): homes scanned with an iPad by people who had nothing to do with this game.
-Its licence allows this use. Nothing from it is in the app or the repo; the scans are fetched into a temporary folder.
+Its LICENSE file grants use for non-commercial purposes only. The scans are used for testing and nothing else: none is in the app, the repo
+or the video, and they are fetched into a temporary folder.
 
 Which homes: one scan, the first, of each home (visit_id) in the set's own validation list, in the list's order.
 Homes 1 to 10 were used on 2026-12-31 to find out why real rooms gave so few puzzles, and the search was changed on them.

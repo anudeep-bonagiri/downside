@@ -201,6 +201,8 @@ PASS real gaze and pinch solves level 1: TURN 1 to (-0.03,0.00,-1.00) at (1.49,0
 PASS a marble in the cup without the ring is told why
 ```
 
+The next five runs were made between 23:38 and 23:50 and written down by hand at 23:50, so the time in each heading is when it was written, not when it ran. The last three ran on the change that became 4c7a50d a moment later.
+
 ## 2026-12-31 23:50 PASS command: `python3 game/prove.py`
 Commit: 0087555
 Exit 0. The output was not kept. All four lines said PASS, with no puzzle without a ring.
