@@ -24,11 +24,24 @@ const val OFF_WALL = 0.010f
 /** The same for a rough wall, where a bump would stop a marble that hugs it. Only when the smaller step finds no full puzzle. */
 const val OFF_ROUGH = 0.030f
 
+/** The cosine of 45 degrees: nearer than that to where the player faces, and it is in view. */
+const val IN_VIEW = 0.707f
+
 class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3, val off: Float = OFF_WALL) {
     val start = legs.first().from
     val cup = legs.last()
     val best = legs.size
     val flips = legs.size + 2
+}
+
+/** What is remembered of a puzzle that was played, so the next one is another one. */
+class Past(p: Puzzle) {
+    val from = p.start
+    val to = p.cup.to
+    val downs = p.legs.map { it.down }
+
+    /** The same walls in the same order. A single turn is never held against a puzzle: there is often only one. */
+    fun same(path: List<Leg>) = path.size > 1 && path.size == downs.size && path.indices.all { Vector3.dot(path[it].down, downs[it]) > 0.95f }
 }
 
 /**
@@ -126,12 +139,14 @@ class Puzzles(private val room: Room) {
     fun open(eye: Vector3, ahead: Vector3, ways: List<Vector3>): Map<Vector3, List<Vector3>> {
         val right = Vector3.cross(ahead, Vector3(0f, 1f, 0f)).normalize()
         val up = Vector3.cross(right, ahead)
-        val n = 21
-        val at = arrayOfNulls<Vector3>(n * n)
-        val way = IntArray(n * n) { -1 }
-        val near = IntArray(n * n) { -1 }
-        for (j in 0 until n) for (i in 0 until n) {
-            val d = (ahead + right * ((i - n / 2) * 0.072f) + up * ((j - n / 2) * 0.072f)).normalize()
+        // 38 degrees to each side and 36 up and down. Two columns fewer, and the bedroom's right wall, in plain view, was never used.
+        val n = 23
+        val rows = 21
+        val at = arrayOfNulls<Vector3>(n * rows)
+        val way = IntArray(n * rows) { -1 }
+        val near = IntArray(n * rows) { -1 }
+        for (j in 0 until rows) for (i in 0 until n) {
+            val d = (ahead + right * ((i - n / 2) * 0.072f) + up * ((j - rows / 2) * 0.072f)).normalize()
             val hit = room.cast(eye, d) ?: continue
             val into = hit.normal.normalize().let { if (Vector3.dot(it, d) > 0f) it else it * -1f }
             at[j * n + i] = hit.position
@@ -140,7 +155,7 @@ class Puzzles(private val room: Room) {
         }
         fun agree(way: IntArray): HashMap<Vector3, ArrayList<Vector3>> {
             val out = HashMap<Vector3, ArrayList<Vector3>>()
-            for (j in 1 until n - 1) for (i in 1 until n - 1) {
+            for (j in 1 until rows - 1) for (i in 1 until n - 1) {
                 val w = way[j * n + i]
                 if (w < 0) continue
                 if ((-1..1).any { b -> (-1..1).any { a -> way[(j + b) * n + i + a] != w } }) continue
@@ -221,18 +236,20 @@ class Puzzles(private val room: Room) {
         var edge = listOf(Spot(from, down, emptyList()))
         repeat(turns) {
             val next = ArrayList<Spot>()
+            // Wall then ceiling ends in the same corner as ceiling then wall. They are two puzzles: another ring, and a cup that faces
+            // another way. So a place counts as used only when it was reached in fewer turns, or in this many with the same last one.
             for (s in edge) {
               val off = loose(s.at, ways)
               for (d in moves ?: ways) {
                 if (Vector3.dot(d, s.down) > 0.95f) continue
                 val to = fall(off, d) ?: continue
                 if ((to - s.at).length() < 0.7f || (to - eye).length() > far || (to - eye).length() < 0.6f) continue
-                if (reached.any { (it - to).length() < 0.25f }) continue
-                reached.add(to)
+                if (reached.any { (it - to).length() < 0.25f } || next.any { (it.at - to).length() < 0.25f && Vector3.dot(it.down, d) > 0.95f }) continue
                 next.add(Spot(to, d, s.path + Leg(s.at, to, d)))
               }
             }
             edge = next
+            next.mapTo(reached) { it.at }
         }
         return edge
     }
@@ -282,15 +299,15 @@ class Puzzles(private val room: Room) {
         return out.shuffled(seed).take(48)
     }
 
-    /** Within about 40 degrees of where the player is facing, or 33 when asked to be [strict]. */
-    private fun framed(eye: Vector3, ahead: Vector3, p: Vector3, strict: Boolean = false) = Vector3.dot((p - eye).normalize(), ahead) > if (strict) 0.84f else 0.77f
+    /** Within about 45 degrees of where the player is facing, or 33 when asked to be [strict]. A headset shows about 50. */
+    private fun framed(eye: Vector3, ahead: Vector3, p: Vector3, strict: Boolean = false) = Vector3.dot((p - eye).normalize(), ahead) > if (strict) 0.84f else IN_VIEW
 
     /** 1 inside the middle of the view, falling to 0 at its edge. */
     private fun shown(eye: Vector3, ahead: Vector3, p: Vector3): Float =
         ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
 
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
-    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int, fresh: Boolean): Pair<Vector3, Puzzle>? {
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Past>, far: Float, inView: Int, fresh: Boolean): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -99f
         val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, WORDS_LOW, 0f)).normalize()
@@ -300,13 +317,15 @@ class Puzzles(private val room: Room) {
             for (s in reach(from, down, eye, ways, turns, far)) {
                 if (!s.path.all { holds(it.to) }) continue
                 if (!seen(eye, s.at)) continue
-                if (fresh && avoid.take(2).any { (it.to - s.at).length() < 0.8f && (it.from - from).length() < 0.6f && Vector3.dot(it.down, s.path.first().down) > 0.95f }) continue
+                if (fresh && avoid.take(2).any { (it.to - s.at).length() < 0.8f && (it.from - from).length() < 0.6f && Vector3.dot(it.downs.first(), s.path.first().down) > 0.95f }) continue
+                if (fresh && avoid.firstOrNull()?.same(s.path) == true) continue
                 if (inView >= 1 && !framed(eye, ahead, s.at) || inView >= 2 && !framed(eye, ahead, from)) continue
                 if (inView >= 3 && !(framed(eye, ahead, s.at, true) && framed(eye, ahead, from, true))) continue
                 val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
-                score += hoops.size
+                // A puzzle without its ring is a lesser puzzle, so one that has it wins over anything else here.
+                score += 5f * hoops.size
                 // Best of all: the obvious move, straight at the cup's own wall, runs into the furniture.
                 if (turns > 1) room.cast(loose(from, ways), s.down)?.let { hit ->
                     if (Vector3.dot(s.at - hit.position, s.down) > 0.5f && room.furniture(from, s.down) != null) score += 3f
@@ -320,7 +339,9 @@ class Puzzles(private val room: Room) {
                     val fresh = 1f - n * 0.2f
                     if ((old.to - s.at).length() < 0.8f) score -= 2.6f * fresh
                     if ((old.from - from).length() < 0.6f) score -= 1.2f * fresh
-                    if (Vector3.dot(old.down, s.path.first().down) > 0.95f) score -= 0.8f * fresh
+                    if (Vector3.dot(old.downs.first(), s.path.first().down) > 0.95f) score -= 0.8f * fresh
+                    // The same walls in the same order is the same answer, wherever the cup is.
+                    if (old.same(s.path)) score -= 4f * fresh
                 }
                 if (score > top) {
                     top = score

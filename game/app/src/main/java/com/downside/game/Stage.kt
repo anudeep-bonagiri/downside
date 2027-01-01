@@ -18,6 +18,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import com.pico.spatial.core.container.SpatialViewContent
 import com.pico.spatial.core.ecs.ViewCoordinateSpace
 import com.pico.spatial.core.ecs.resource.AssetBundle
@@ -30,6 +34,9 @@ import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+private const val SCAN = "com.picovr.permission.SPATIAL_DATA"
+private fun Context.mayScan() = checkSelfPermission(SCAN) == PackageManager.PERMISSION_GRANTED
 
 @Composable
 fun Stage() {
@@ -45,8 +52,18 @@ fun Stage() {
         val bundle = withContext(Dispatchers.IO) { AssetBundle.load("asset://editor-asset.bundle") }
         val g = Game(bundle, scope)
         g.sound.load()
-        g.room.start()
         game = g
+        if (!context.mayScan()) {
+            g.asking()
+            val screen = generateSequence(context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().firstOrNull()
+            Log.i(TAG, "ASK ${screen?.javaClass?.simpleName}")
+            screen?.activityResultRegistry?.register("scan", ActivityResultContracts.RequestPermission()) { yes -> if (!yes) g.refused() }?.launch(SCAN)
+            // Allowed in the box, or later in Settings: either way the scan starts by itself. Started before that, it stays empty for good.
+            while (!context.mayScan()) delay(300)
+            Log.i(TAG, "ALLOWED")
+            g.looking()
+        }
+        g.room.start()
         var last = -1
         var waited = 0
         while (g.room.size == 0 || g.room.size != last) {

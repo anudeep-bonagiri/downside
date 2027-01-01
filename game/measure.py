@@ -39,6 +39,14 @@ THE LAST RUN FAILED TOO (docs/no_plan_second_try.json): a. 1 of 20, held. b. 35 
 So the game still lights the spot for every turn. The change is on the branch no-light and is not in the game.
 Number 3 is only measured with `--guess`. Without it the game plays its own answer from the first try, as in 1.
 
+THE RUN OF JANUARY 1, 2027, written before it was made. A second fresh judge found that the game asked for the same answer again and
+again, and that it never asked for the room scan on a plain install. Both were changed (Puzzle.kt, Game.kt, Stage.kt). The change
+was made on the emulator's own bedroom and living room and tried on homes 1 to 20. Homes 41 to 50 are played again: earlier games have been
+in them, nothing was changed because of them. One run, and it is published whatever it gives. Two things are counted that were not before:
+  - the obvious move, apart for puzzles of one turn and longer ones. A puzzle with a ring on the way cannot be won in one pinch, so
+    what this number really counts is how many of the puzzles are of one turn. The README has to say so;
+  - how many puzzles of two turns or more have the same walls in the same order as the one before (`same_answer`).
+
 About ten minutes: one emulator can only play one room at a time. `--tuned` and `--spent` play homes 1 to 10 and 11 to 30, which
 have been looked at, and only print; scan numbers after it play just those. `--old FILE` writes a run of an earlier game
 to FILE. `--words` writes the sentences again."""
@@ -69,11 +77,18 @@ def play(name, tuned):
     if not until('LEVEL 1 ', 20): return {'tuned': tuned, 'puzzles': 0, 'solved': 0, 'max_off_cm': 0, 'min_fps': 0, 'note': 'no puzzle found: ' + (lines('NO PUZZLE') or ['nothing in the log'])[0][:160]}, None
     tell('--ei', 'compare', str(ROUNDS)); until('OBVIOUS', 90)
     m = re.search(r'first (\d+) of (\d+) now (\d+) of (\d+)', (lines('OBVIOUS') or [''])[0]); counts = [int(x) for x in m.groups()] if m else None
+    # The same count again, apart for puzzles of one turn and longer ones: [won, of].
+    split = {k: {n: [0, 0] for n in ('one_turn', 'longer')} for k in ('first', 'now')}
+    for l in lines('TRY'):
+        k, n, won = re.search(r'TRY (\w+) .* turns (\d+) .* obvious (\w+)', l).groups(); s = split[k]['one_turn' if n == '1' else 'longer']; s[0] += won == 'true'; s[1] += 1
     frames = len(lines('FPS')); tell('--ez', 'auto', 'true', '--ez', 'plain', str('--guess' in sys.argv).lower(), '--ef', 'tempo', '3'); until(f'HOME level {PUZZLES} ', 100)
     L = log(); tell('--ez', 'auto', 'false', '--ef', 'tempo', '1'); all_ = tries(L)
     off = [o for z in all_ for o in z['off']]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')][frames + 1:]
     best = [z['best'] for z in all_]; own = [z['own'] for z in all_ if z['own'] is not None]; free = [z for z in all_ if z['guess'] is not None and z['best'] > 1]
-    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best or [0]) < 2, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
+    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best or [0]) < 2, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'obvious': split, 'without_a_ring': sum(l.startswith('LEVEL') and ' rings 0' in l and ' best 1 ' not in l for l in L),
+            # Of the puzzles that need two turns or more and follow another such puzzle: how many have the same walls in the same order.
+            'same_answer': [sum(a['answer'] == b['answer'] for a, b in zip(all_, all_[1:]) if a['best'] > 1 and b['best'] > 1), sum(a['best'] > 1 and b['best'] > 1 for a, b in zip(all_, all_[1:]))],
+            'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
             'no_plan': {'won': sum(z['guess'] for z in free), 'of': len(free), 'one_turn_puzzles_left_out': sum(z['guess'] is not None and z['best'] == 1 for z in all_), 'by_the_light': sum(z['light'] for z in free), 'same_answer_as_the_one_before': sum(a['answer'] == b['answer'] for a, b in zip(all_, all_[1:]) if b in free)}}, counts
 
 

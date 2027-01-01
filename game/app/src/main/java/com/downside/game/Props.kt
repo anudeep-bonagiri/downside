@@ -133,6 +133,7 @@ const val CUP_R = 0.071f * HERO / 0.03f + 0.012f
 
 /** A small turned brass cup with a light in it. */
 class Cup(looks: Looks) {
+    private val brass = looks.brass
     private val light = looks.halo(Color3(1f, 0.56f, 0.18f), 0.4f)
     private val well = UnlitMaterial.create().apply { setBaseColor(Color4(1f, 0.55f, 0.18f, 1f)) }
     private val glow = ModelEntity(MeshResource.createSphere(0.17f), light).put(Vector3(0f, 0.03f, 0f))
@@ -145,7 +146,7 @@ class Cup(looks: Looks) {
                         listOf(
                             0.050f to 0f, 0.054f to 0.004f, 0.050f to 0.010f, 0.056f to 0.022f, 0.064f to 0.036f, 0.068f to 0.050f,
                             0.071f to 0.054f, 0.068f to 0.058f, 0.063f to 0.054f, 0.058f to 0.038f, 0.048f to 0.018f, 0.030f to 0.007f, 0.001f to 0.004f)),
-                    looks.brass)
+                    brass)
             )
             addChild(ModelEntity(lathe(listOf(0.047f to 0.0165f, 0.0005f to 0.0170f)), well))
             addChild(glow)
@@ -159,6 +160,11 @@ class Cup(looks: Looks) {
         light.setParameter("Power", now)
         val lit = (now / 0.5f).coerceIn(0.10f, 1f)
         well.setBaseColor(Color4(lit, 0.55f * lit, 0.18f * lit, 1f))
+        // Unlit, the brass goes dull as well. Bright brass with a dark inside still looked switched on.
+        val shine = (now / 0.4f).coerceIn(0.16f, 1f)
+        brass.setBaseColor(Color4(0.90f * shine, 0.58f * shine, 0.22f * shine, 1f))
+        brass.setRoughness(0.62f - 0.38f * shine)
+        brass.setEmissiveColor(Color4(0.10f * shine, 0.045f * shine, 0.01f * shine, 1f))
         glow.put(scale = 0.75f + now * 0.8f)
     }
 }

@@ -70,8 +70,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private var level = 0
     /** The player has solved a puzzle with a ring in it, so the rule needs no more explaining. */
     private var ringed = false
-    /** The last few puzzles, each as start, cup and first move. */
-    private val recent = ArrayDeque<Leg>()
+    /** The last few puzzles. */
+    private val recent = ArrayDeque<Past>()
     private var letGo = Vector3.ZERO
     private var pulling = false
     private var sinceTurn = 0f
@@ -171,6 +171,22 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         gravity.duskGoal = DUSK
         later(2.2f) { next() }
         say = ""
+        count = ""
+    }
+
+    /** The room is the level, so the game needs the headset's scan of it, and the player has to allow that. */
+    fun asking() {
+        say = "Your room is the level"
+        count = "Allow Downside to see it"
+    }
+
+    fun refused() {
+        say = "I can't play without your room"
+        count = "Allow it in Settings, Apps, Downside"
+    }
+
+    fun looking() {
+        say = "Looking at your room"
         count = ""
     }
 
@@ -282,7 +298,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             level++
             tries = 0
             faces = ways.filter { w -> !open[w].isNullOrEmpty() || p.legs.any { Vector3.dot(it.down, w) > 0.98f } }
-            recent.addFirst(Leg(p.start, p.cup.to, p.legs.first().down))
+            recent.addFirst(Past(p))
             while (recent.size > 4) recent.removeLast()
             letGo = let
             drop(let)
@@ -308,7 +324,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         for (moves in listOf(ways.filter { !open[it].isNullOrEmpty() }, null)) {
             puzzles.moves = moves
             val full = tries.filter { it.third.first == turns && it.third.second >= 2 }
-            val order = full.map { Triple(true, OFF_WALL, it) } + full.map { Triple(false, OFF_WALL, it) } + full.map { Triple(true, OFF_ROUGH, it) } + full.map { Triple(false, OFF_ROUGH, it) } +
+            // A shorter one with another answer beats the same answer again. A plain living room has only two or three answers in it.
+            val less = tries.filter { it.third.first in 2 until turns && it.third.second >= 2 }
+            val order = listOf(OFF_WALL, OFF_ROUGH).flatMap { off -> (full + less).map { Triple(true, off, it) } } + listOf(OFF_WALL, OFF_ROUGH).flatMap { off -> full.map { Triple(false, off, it) } } +
                 listOf(OFF_WALL, OFF_ROUGH).flatMap { off -> tries.filter { it.third.first == turns && it.third.second < 2 }.map { Triple(false, off, it) } } +
                 (turns - 1 downTo 1).flatMap { n -> listOf(OFF_WALL, OFF_ROUGH).flatMap { off -> tries.filter { it.third.first == n }.map { Triple(false, off, it) } } }
             for ((fresh, off, a) in order) {
@@ -341,7 +359,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                     if (easy) won[k]++
                     Log.i(TAG, "TRY ${if (k == 0) "first" else "now"} round $r puzzle ${i + 1} turns ${p.best} rings ${p.rings.size} obvious $easy")
                 }
-                now?.let { recent.addFirst(Leg(it.start, it.cup.to, it.legs.first().down)) }
+                now?.let { recent.addFirst(Past(it)) }
                 while (recent.size > 4) recent.removeLast()
             }
         }
@@ -415,7 +433,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Where to turn to find [p], or null when it is already in view. */
     private fun away(p: Vector3): String? {
         val to = (p - eye).normalize()
-        if (Vector3.dot(to, ahead) > 0.76f) return null
+        if (Vector3.dot(to, ahead) > IN_VIEW - 0.01f) return null
         val flat = Vector3(ahead.x, 0f, ahead.z).normalize()
         val right = to.x * -flat.z + to.z * flat.x
         return when {
@@ -460,7 +478,12 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         // In a puzzle a slanted thing, a leaf or a cushion, means the big face behind it. With the fifty marbles anything goes.
         val to = ways.firstOrNull { Vector3.dot(it, raw) > 0.97f } ?: ways.takeIf { !free }?.maxByOrNull { Vector3.dot(it, raw) }?.takeIf { Vector3.dot(it, raw) > 0.8f } ?: raw
         if (gravity.turning) return
-        if (Vector3.dot(to, gravity.down) > 0.98f) return
+        if (Vector3.dot(to, gravity.down) > 0.98f) {
+            // That is down already. A tap and a few sparks say the pinch was seen, and no turn is spent.
+            if (hero == null || wait >= 0f && !free) return
+            sound.tap(touch, 0.25f)
+            return sparks.burst(touch, to * -1f, 9, 0.45f, 0.6f)
+        }
         if (free && pouring == 0f) {
             // The toy: a room full of marbles and no limit.
             sound.play("flip", touch, 0.9f)
