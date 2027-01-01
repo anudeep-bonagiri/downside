@@ -26,12 +26,14 @@ adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); time.sleep(2)
 n = len(lines('PINCH')); tap(*FLOOR); time.sleep(1)
 if len(lines('PINCH')) > n: done(False, 'the home key opened nothing', want)
 aim(CANCEL); tap(*CANCEL); time.sleep(1.5)                         # the next pinch lands behind the box: the first wrong turn
-for p in ((.5, .12), (.5, .97), (.5, .12), (.5, .97), (.5, .12)):
+WRONG = (.5, .12) if level(1)['answer'][0][1] < .7 else (.6, .3)        # the ceiling, unless that is where the cup is: then the wall ahead
+for p in (WRONG, FLOOR, WRONG, FLOOR, WRONG):
     if lines('AGAIN'): break
     k = len(lines('TURN')); aim(p); tap(*p); until('TURN', 2, k); until('AGAIN', 3)
 if len(lines('PINCH')) == n: done(False, 'no pinch reaches the game after Cancel', want)
 if not until('AGAIN', 12): done(False, 'out of turns, and the puzzle did not start again', want)
-time.sleep(4); aim(FLOOR); aim(FLOOR)                              # after the room has turned back, so this changes nothing
+aim(FLOOR)                                                         # while the room resets and no pinch counts: this one still carries the gaze of the last wrong turn
+time.sleep(4); aim(FLOOR)                                          # the floor is down again, so this changes nothing
 if not win(1): done(False, 'the restarted puzzle was not won by its marked spot: ' + lines('TURN')[-1][:80], want)
 seen.append('home key and Cancel, wrong turns, a restart, and puzzle 1 won')
 until('LEVEL 2 ', 14); time.sleep(1.5); adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); time.sleep(2)
