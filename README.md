@@ -76,4 +76,5 @@ Every sound is made by [sounds.py](game/tools/sounds.py) from sine waves and noi
 - It has only been run in the PICO emulator, not on a headset.
 - A small light marks the spot to pinch for each turn, so the game shows its own answer as you go.
 - In a cramped room, or one that is only half scanned, it may find only one-turn puzzles or none, and then asks you to face more of the room.
+- When a start gives no fair place for a ring, a puzzle can come with only a cup. `game/prove.py` allows one of these per room and prints it.
 - The room reader in `Room.kt` started from PICO's SpatialMesh sample (Apache 2.0). The notice is in the file.
