@@ -52,7 +52,7 @@ const { Engine, Bodies, Body, Composite } = Matter;
 const engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
 engine.gravity.scale = 0;   // the pull is added by hand, in metres
 
-let fixed = [], way = 'down', clock = 0, holdUntil = 0, nextOut = 500, pouring = false, touched = false, told = true, lastMetre = metre;
+let fixed = [], way = 'down', clock = 0, holdUntil = 0, nextOut = 250, pouring = false, touched = false, told = true, lastMetre = metre;
 let marbles = [];
 const perTick = v => v * metre / 60;     // metres per second to Matter's pixels per sixtieth
 
@@ -129,7 +129,7 @@ function step() {
     const [x, y] = WAYS[way], a = PULL * metre / 1e6;   // px per ms squared
     for (const m of marbles) m.force.x += m.mass * a * x, m.force.y += m.mass * a * y;
     if (inJar > 0 && clock >= nextOut && (pouring || COUNT - inJar < TRICKLE)) {
-      nextOut = clock + (letOut() ? (pouring ? 60 : 1100) : 40);
+      nextOut = clock + (letOut() ? (pouring ? 60 : 800) : 40);
       mood();
     }
   }
@@ -155,9 +155,13 @@ function draw() {
 function rest() {
   if (told || inJar > 0 || clock < holdUntil + 1500) return;
   if (marbles.some(m => m.speed > .12)) return;
-  const held = way === 'left' ? marbles.filter(m => m.position.x > foot.x).length : 0;     // the jar stays put, so it can be in the way
+  // On the wall means touching it, or resting on a marble that is. The jar stays put, so it can keep some back.
+  const r = RADIUS * metre, gap = { down: m => H - T - m.position.y, up: m => m.position.y - T, left: m => m.position.x - T, right: m => W - T - m.position.x }[way];
+  const on = new Set(marbles.filter(m => gap(m) < r * 1.4));
+  for (const m of on) for (const n of marbles) if (!on.has(n) && Math.hypot(m.position.x - n.position.x, m.position.y - n.position.y) < r * 2.4) on.add(n);
+  const held = COUNT - on.size;
   told = true; mood();
-  now.textContent = held ? `${COUNT - held} are on ${PLACES[way]}. Tip is in the way of the other ${held}.` : `All fifty are on ${PLACES[way]}.`;
+  now.textContent = held ? `${COUNT - held} are on ${PLACES[way]}. Tip is in the way of the other ${held === 1 ? 'one' : held}.` : `All fifty are on ${PLACES[way]}.`;
 }
 
 let last = performance.now(), owed = 0, seen = true;

@@ -12,7 +12,7 @@ body { background: var(--paper); color: var(--ink); font: 400 18px/1.45 'Familje
 
 .wall { position: absolute; z-index: 4; border: 0; padding: 0; cursor: pointer; color: var(--ink); --fill: var(--wall);
   font: 400 13px/26px 'Familjen Grotesk', sans-serif; letter-spacing: .04em; transition: color .18s ease-out; }
-.wall span { position: absolute; display: block; white-space: nowrap; }
+.wall span { position: absolute; display: block; white-space: nowrap; background: var(--fill); transition: background .18s ease-out; }
 .wall::before { content: ''; position: absolute; background: var(--fill); transition: background .18s ease-out; }
 .wall[data-way="up"], .wall[data-way="down"] { left: 0; right: 0; height: 44px; background: none; }
 .wall[data-way="left"], .wall[data-way="right"] { top: var(--t); bottom: var(--t); width: 44px; background: none; }
@@ -33,12 +33,10 @@ body { background: var(--paper); color: var(--ink); font: 400 18px/1.45 'Familje
 #tip:focus-visible, .acts a:focus-visible, summary:focus-visible, video:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 /* The edges knock once on arrival, one after the other, to say they can be pressed. */
-@keyframes knock { 50% { background: #CFA389; } }
-#room.fresh .wall::before { animation: knock .7s ease-in-out 2; }
-#room.fresh .wall[data-way="right"]::before { animation-delay: 1.2s; }
-#room.fresh .wall[data-way="up"]::before { animation-delay: 1.5s; }
-#room.fresh .wall[data-way="left"]::before { animation-delay: 1.8s; }
-#room.fresh .wall[data-way="down"]::before { animation-delay: 2.1s; }
+@keyframes knock { 50% { filter: brightness(.88); } }
+#room.fresh .wall:not([aria-pressed="true"]) { animation: knock .7s ease-in-out 2 1.2s; }
+#room.fresh .wall[data-way="up"] { animation-delay: 1.5s; }
+#room.fresh .wall[data-way="left"] { animation-delay: 1.8s; }
 
 .say { position: absolute; top: calc(var(--t) + 14px); left: calc(var(--t) + 18px); right: calc(var(--t) + 18px); pointer-events: none; }
 .name { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
