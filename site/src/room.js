@@ -3,10 +3,10 @@ const PULL = 1.62;        // metres per second squared
 const BREATH = 350;       // ms the marbles hang still before the new pull starts
 const COUNT = 50;
 const RADIUS = 0.062;     // metres
-const T = 26;             // px, how thick a wall is drawn
 const UNIT = 0.0085;      // metres to one unit of the jar drawing in index.html, which is 102 by 62
 const TILT = 48 * Math.PI / 180;   // Tip is caught mid-tip, mouth up and to the right, as in media/mascot.svg
 const COS = Math.cos(TILT), SIN = Math.sin(TILT);
+const BURST = 10;         // marbles that tumble out the moment the page opens, so the floor is never bare
 const TRICKLE = 24;       // marbles that run out on their own before anyone presses anything
 const WAYS = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 const NAMES = { down: 'The floor is the floor again.', up: 'The ceiling is the floor now.', left: 'The left wall is the floor now.', right: 'The right wall is the floor now.' };
@@ -35,24 +35,29 @@ function showJar() {
 showJar();
 
 let W = 0, H = 0, metre = 160, unit = 1, foot = { x: 0, y: 0 };
+const E = { up: 44, down: 44, left: 44, right: 44 };   // px, how thick each wall is: read from the page, which adds the safe area
 /** A point of the jar drawing, in pixels of the room. The jar stands on its bottom left corner. */
 const onJar = (x, y) => ({ x: foot.x + (x * COS + (y - 62) * SIN) * unit, y: foot.y + (-x * SIN + (y - 62) * COS) * unit });
 function place() {
   W = room.clientWidth; H = room.clientHeight;
-  metre = Math.max(160, Math.min(W, H) / 4);       // the room is about 2.4 m wide on a phone, 4 m high on a laptop
+  for (const b of walls) E[b.dataset.way] = b.dataset.way === 'up' || b.dataset.way === 'down' ? b.offsetHeight : b.offsetWidth;
+  const wide = W >= 900;
+  metre = Math.max(160, Math.min(W, H) / 3.2);     // the room is about 2.4 m wide on a phone, 3.2 m high on a laptop
   unit = UNIT * metre;
-  foot = { x: T + (62 * SIN + 5) * unit, y: H - T };
+  foot = { x: wide ? W * .56 : E.left + (62 * SIN + 5) * unit, y: H - E.down };   // on a wide screen Tip stands in the right half, clear of the words
   Object.assign(jar.style, { left: foot.x + 'px', top: foot.y - 62 * unit + 'px', width: 102 * unit + 'px', height: 62 * unit + 'px' });
 }
 place();
 room.classList.add('fresh');
+// The small clip of the game plays on its own, unless the visitor asked for less motion.
+if (!calm.matches) document.getElementById('peek').play().catch(() => {});
 
 const { default: Matter } = await import('matter-js');   // the physics loads after the room is drawn
 const { Engine, Bodies, Body, Composite } = Matter;
 const engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
 engine.gravity.scale = 0;   // the pull is added by hand, in metres
 
-let fixed = [], way = 'down', clock = 0, holdUntil = 0, nextOut = 250, pouring = false, touched = false, told = true, lastMetre = metre;
+let fixed = [], way = 'down', clock = 0, holdUntil = 0, nextOut = 0, pouring = false, touched = false, told = true, lastMetre = metre;
 let marbles = [];
 const perTick = v => v * metre / 60;     // metres per second to Matter's pixels per sixtieth
 
@@ -64,17 +69,17 @@ function build() {
   Composite.remove(engine.world, fixed);
   const t = 400, o = { isStatic: true, friction: .4, restitution: .3 }, body = onJar(43.5, 31), neck = onJar(93, 31);
   fixed = [
-    Bodies.rectangle(W / 2, T - t / 2, W + 2 * t, t, o), Bodies.rectangle(W / 2, H - T + t / 2, W + 2 * t, t, o),
-    Bodies.rectangle(T - t / 2, H / 2, t, H + 2 * t, o), Bodies.rectangle(W - T + t / 2, H / 2, t, H + 2 * t, o),
+    Bodies.rectangle(W / 2, E.up - t / 2, W + 2 * t, t, o), Bodies.rectangle(W / 2, H - E.down + t / 2, W + 2 * t, t, o),
+    Bodies.rectangle(E.left - t / 2, H / 2, t, H + 2 * t, o), Bodies.rectangle(W - E.right + t / 2, H / 2, t, H + 2 * t, o),
     Bodies.rectangle(body.x, body.y, 87 * unit, 62 * unit, { ...o, angle: -TILT, chamfer: { radius: 12 * unit } }),   // the jar stays put, like the furniture does in the game
     Bodies.rectangle(neck.x, neck.y, 18 * unit, 47 * unit, { ...o, angle: -TILT }),
   ];
   Composite.add(engine.world, fixed);
   const grow = metre / lastMetre; lastMetre = metre;
-  const r = RADIUS * metre + T;
+  const r = RADIUS * metre;
   for (const m of marbles) {
     if (grow !== 1) Body.scale(m, grow, grow);
-    Body.setPosition(m, { x: Math.min(W - r, Math.max(r, m.position.x * W / oldW)), y: Math.min(H - r, Math.max(r, m.position.y * H / oldH)) });
+    Body.setPosition(m, { x: Math.min(W - E.right - r, Math.max(E.left + r, m.position.x * W / oldW)), y: Math.min(H - E.down - r, Math.max(E.up + r, m.position.y * H / oldH)) });
   }
 }
 
@@ -89,7 +94,7 @@ function letOut() {
   if (!free) return false;
   const n = COUNT - inJar, wob = (n * 0.618034) % 1;
   const m = Bodies.circle(at.x, at.y, r, { restitution: .45, friction: .08, frictionAir: 0, density: .0025, slop: .02 });
-  const go = pouring ? 1.3 + wob * 1.7 : 2.0 + wob * 2.1;     // metres per second, out along the neck
+  const go = pouring ? 1.3 + wob * 1.7 : n < BURST ? .7 + wob * 1.5 : 2.0 + wob * 2.1;     // metres per second, out along the neck
   Body.setVelocity(m, { x: perTick(go * COS), y: perTick(-go * SIN) });
   marbles.push(m); Composite.add(engine.world, m);
   inJar--; showJar();
@@ -129,7 +134,7 @@ function step() {
     const [x, y] = WAYS[way], a = PULL * metre / 1e6;   // px per ms squared
     for (const m of marbles) m.force.x += m.mass * a * x, m.force.y += m.mass * a * y;
     if (inJar > 0 && clock >= nextOut && (pouring || COUNT - inJar < TRICKLE)) {
-      nextOut = clock + (letOut() ? (pouring ? 60 : 800) : 40);
+      nextOut = clock + (letOut() ? (pouring ? 60 : COUNT - inJar < BURST ? 110 : 800) : 40);
       mood();
     }
   }
@@ -156,7 +161,7 @@ function rest() {
   if (told || inJar > 0 || clock < holdUntil + 1500) return;
   if (marbles.some(m => m.speed > .12)) return;
   // On the wall means touching it, or resting on a marble that is. The jar stays put, so it can keep some back.
-  const r = RADIUS * metre, gap = { down: m => H - T - m.position.y, up: m => m.position.y - T, left: m => m.position.x - T, right: m => W - T - m.position.x }[way];
+  const r = RADIUS * metre, gap = { down: m => H - E.down - m.position.y, up: m => m.position.y - E.up, left: m => m.position.x - E.left, right: m => W - E.right - m.position.x }[way];
   const on = new Set(marbles.filter(m => gap(m) < r * 1.4));
   for (const m of on) for (const n of marbles) if (!on.has(n) && Math.hypot(m.position.x - n.position.x, m.position.y - n.position.y) < r * 2.4) on.add(n);
   const held = COUNT - on.size;
@@ -181,6 +186,7 @@ function settle() {
 }
 
 build(); turn('down', false);
+for (let i = 0; i < 3.2 * 120; i++) step();   // the page opens 3.2 seconds into the spill, so the first ten are already on the floor
 if (calm.matches) settle(); else requestAnimationFrame(t => { last = t; frame(t); });
 addEventListener('resize', () => { build(); if (calm.matches) settle(); });
 new IntersectionObserver(([e]) => {       // nothing runs while the room is scrolled away

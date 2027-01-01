@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Downside: pinch any wall and it becomes the floor</title>
 <meta name="description" content="A gravity puzzle played in the room you are sitting in, for PICO OS 6. Press a wall and fifty marbles fall onto it.">
-<meta name="theme-color" content="#F4D9C6">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#E3BFA8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4A312A" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/src/page.css">
 </head>
@@ -16,8 +18,12 @@
       <p class="name"><b>Downside</b> <span>A game for PICO headsets</span></p>
       <h1>Pour fifty marbles onto your wall.</h1>
       <p class="line">Gravity is moon slow, so you can watch them pool.</p>
-      <p class="acts"><button id="tip">Spill fifty</button> <a href="#clip">Watch the real game</a></p>
-      <p id="now" aria-live="polite">Press any edge. It becomes the floor.</p>
+      <p class="goal">In the game you turn your own room over to get one marble through the ring and into the cup before you run out of turns. Every third puzzle, fifty pour in.</p>
+      <p class="acts"><button id="tip">Spill fifty</button> <span id="now" aria-live="polite">Press any edge. It becomes the floor.</span></p>
+      <a class="peek" href="#clip">
+        <video id="peek" src="/pour.mp4" poster="/pour.jpg" muted loop playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>
+        <span><b>Watch the game</b> 16 seconds, recorded in the PICO emulator.</span>
+      </a>
     </div>
 
     <svg id="jar" viewBox="0 0 102 62" aria-hidden="true">
@@ -61,6 +67,10 @@
     <p>The marbles on this page use the game's own pull, marble size and count.</p>
     <p>It has only been run in the PICO emulator so far, not on a headset.</p>
   </details>
+  <footer>
+    <p>Downside, by Anudeep Bonagiri.</p>
+    <p>Made for the Pico Space Program hackathon.</p>
+  </footer>
 </main>
 <script type="module" src="/src/room.js"></script>
 </body>
