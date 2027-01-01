@@ -1,0 +1,269 @@
+{
+ "commit": "5acb2a2",
+ "rooms": {
+  "museum_day": {
+   "tuned": true,
+   "puzzles": 2,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 0.0,
+   "min_fps": 49,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    3
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 1,
+   "no_plan": {
+    "won": 4,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 4,
+    "same_answer_as_the_one_before": 3
+   }
+  },
+  "home_42445021": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": true,
+   "solved": 2,
+   "max_off_cm": 0,
+   "min_fps": 48,
+   "turns_needed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 1,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 4,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
+  },
+  "home_42445028": {
+   "tuned": false,
+   "puzzles": 3,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 42.8,
+   "min_fps": 49,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 1,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 4,
+    "of": 5,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 5,
+    "same_answer_as_the_one_before": 3
+   }
+  },
+  "home_42445429": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 7.5,
+   "min_fps": 51,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    3
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 4,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 4,
+    "same_answer_as_the_one_before": 3
+   }
+  },
+  "home_42445966": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 6.2,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 4,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 4,
+    "same_answer_as_the_one_before": 3
+   }
+  },
+  "home_42445984": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 5.0,
+   "min_fps": 51,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    3
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 4,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 4,
+    "same_answer_as_the_one_before": 3
+   }
+  },
+  "home_42446016": {
+   "tuned": false,
+   "puzzles": 0,
+   "solved": 0,
+   "max_off_cm": 0,
+   "min_fps": 0,
+   "note": "no puzzle found: NO PUZZLE down (0.00,-1.00,0.00) 10 starts, walls at 1.6, 4.3, -1.0, first (-0.04,0.10,-1.19) falls (0.00,-1.00,0.00) ray 0.09000001 normal (-0.02,1.00,-0.03) b"
+  },
+  "home_42446056": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": true,
+   "solved": 2,
+   "max_off_cm": 0,
+   "min_fps": 56,
+   "turns_needed": [
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
+  },
+  "home_42446093": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 11.3,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 4,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 4,
+    "same_answer_as_the_one_before": 4
+   }
+  },
+  "home_42446100": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": false,
+   "solved": 2,
+   "max_off_cm": 8.8,
+   "min_fps": 47,
+   "turns_needed": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    2
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 4,
+    "of": 4,
+    "one_turn_puzzles_left_out": 0,
+    "by_the_light": 4,
+    "same_answer_as_the_one_before": 2
+   }
+  },
+  "home_42446137": {
+   "tuned": false,
+   "puzzles": 2,
+   "only_one_turn": true,
+   "solved": 2,
+   "max_off_cm": 0,
+   "min_fps": 50,
+   "turns_needed": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "swapped_as_unfair": 0,
+   "planned_again_before_the_first_turn": 0,
+   "no_plan": {
+    "won": 0,
+    "of": 0,
+    "one_turn_puzzles_left_out": 4,
+    "by_the_light": 0,
+    "same_answer_as_the_one_before": 0
+   }
+  }
+ },
+ "no_plan": {
+  "won": 24,
+  "of": 25,
+  "own_answer_won": 18,
+  "own_answer_played": 19,
+  "homes_with_longer_puzzles": 6,
+  "homes": 10,
+  "passed": false
+ }
+}
