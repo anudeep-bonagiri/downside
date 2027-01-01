@@ -63,7 +63,7 @@ It did not start that way. In the first ten homes, half gave nothing: the game t
 | What | Where |
 |---|---|
 | Room mesh, live, with collision | [Room.kt](game/app/src/main/java/com/downside/game/Room.kt) `MeshTrackingManager` |
-| Planning falls against the real room | [Puzzle.kt](game/app/src/main/java/com/downside/game/Puzzle.kt) `rayCast`, `convexCast` |
+| Planning falls against the real room | [Room.kt](game/app/src/main/java/com/downside/game/Room.kt) `rayCast`, `convexCast`. [Puzzle.kt](game/app/src/main/java/com/downside/game/Puzzle.kt) plans with them |
 | Turning gravity while the game runs | [Gravity.kt](game/app/src/main/java/com/downside/game/Gravity.kt) `PhysicsWorldComponent` |
 | Gaze and pinch on the room itself | [Stage.kt](game/app/src/main/java/com/downside/game/Stage.kt) `detectSpatialTapGesture` |
 | The height lines, glass and light | [materials.py](game/tools/materials.py) writes the shader graphs, packed by PICO Spatial Editor |
