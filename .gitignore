@@ -36,3 +36,5 @@ video/build/
 video/*.mp4
 video/voice/
 dist/
+docs/inspo/
+docs/style.json
