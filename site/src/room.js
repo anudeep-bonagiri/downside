@@ -176,7 +176,7 @@ function rest() {
   const held = COUNT - on.size;
   told = true; mood();
   now.textContent = held ? `${COUNT - held} are on ${PLACES[way]}. Tip is in the way of the other ${held === 1 ? 'one' : held}.` : `All fifty are on ${PLACES[way]}.`;
-  if (!touched) now.textContent += ' Now you press one.';
+  if (!touched) now.textContent += ' Your turn.';
 }
 
 let last = performance.now(), owed = 0, seen = true;
