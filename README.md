@@ -20,11 +20,11 @@ There are no levels in the app. The game reads the room mesh, finds its big flat
 
 ## Does it work in a real home?
 
-In 10 scanned homes the game had never seen, the obvious move, one pinch straight at the cup, won 79 of 92 puzzles under the first rule and 39 of 99 under the rule now. The first puzzle of every set takes one turn on purpose, and it is counted.
+In 10 scanned homes the game had never seen, the obvious move, one pinch straight at the cup, won 79 of 92 puzzles under the first rule and 39 of 99 under the rule now. The first rule was only a cup, on the farthest surface the marble can reach. Now there is a ring to go through first, and a wanted number of turns. The first puzzle of every set takes one turn on purpose, and it is counted.
 
 The homes are real. They come from [ARKitScenes](https://github.com/apple/ARKitScenes), scanned with an iPad, and a debug hook loads each one in place of the emulator's room. They were picked by their order in the set's list, before the game was run in them. Of the ten, 1 gave nothing to play, 3 gave only one-turn puzzles and 6 gave longer ones. The game played 41 of its own answers there and 40 went in the cup, at most 11.3 cm off plan.
 
-It did not start that way. In the first ten homes, half gave nothing: the game took the direction of a wall from a single ray, and on a rough scan one triangle can lean ten degrees. Those homes were used to fix it, so they are not in the numbers.
+It did not start that way. In the first ten homes, half gave nothing: the game took the direction of a wall from a single ray, and on a rough scan one triangle can lean ten degrees. Those homes, and ten more after them, were used to fix it, so they are not in the numbers.
 
 `python3 game/measure.py` makes these numbers and writes [docs/numbers.json](docs/numbers.json). The obvious move was worked out with the game's own fall search, not played by people.
 
