@@ -38,3 +38,8 @@ video/voice/
 dist/
 docs/inspo/
 docs/style.json
+# the first plan for the look, and the December 24 video script: both differ from what shipped
+docs/LOOK.md
+video/SCRIPT.md
+video/lines.json
+video/downside.srt
