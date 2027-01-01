@@ -154,6 +154,9 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         after = what
     }
 
+    /** True while every turn so far was the planned one, made with the marble at rest where the plan had it. */
+    private var onPlan = true
+
     private var astray = 0f
     private var inside = Vector3.ZERO
     private var throws = 0
@@ -192,7 +195,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     private fun wake() {
         val h = hero ?: return
         // It starts a hair off what it touches, like the path the search checked, so no thin edge knocks it aside.
-        val from = puzzles.loose(h.at, ways)
+        val from = puzzles.loose(h.at, ways, puzzle?.off ?: OFF_WALL)
         put(from, h.components[TransformComponent::class.java]!!.quaternion, speed)
         last = from
         for (i in spill.indices) {
@@ -259,8 +262,13 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         // Something new at full length first. Only when the room has nothing new may one of the last two come back.
         for (moves in listOf(ways.filter { !open[it].isNullOrEmpty() }, null)) {
             puzzles.moves = moves
-            for ((fresh, a) in tries.filter { it.third.first == turns && it.third.second >= 2 }.map { true to it } + tries.map { false to it }) {
+            val full = tries.filter { it.third.first == turns && it.third.second >= 2 }
+            val order = full.map { Triple(true, OFF_WALL, it) } + full.map { Triple(false, OFF_WALL, it) } + full.map { Triple(true, OFF_ROUGH, it) } + full.map { Triple(false, OFF_ROUGH, it) } +
+                listOf(OFF_WALL, OFF_ROUGH).flatMap { off -> tries.filter { it.third.first == turns && it.third.second < 2 }.map { Triple(false, off, it) } } +
+                (turns - 1 downTo 1).flatMap { n -> listOf(OFF_WALL, OFF_ROUGH).flatMap { off -> tries.filter { it.third.first == n }.map { Triple(false, off, it) } } }
+            for ((fresh, off, a) in order) {
                 val (far, patch, wish) = a
+                puzzles.off = off
                 val (t, view) = wish
                 puzzles.patch = patch
                 found = puzzles.find(eye, ahead, gravity.down, ways, t, hoops, recent, far, view, fresh)
@@ -309,6 +317,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         cup.root.enabled = false
         level = 0
         recent.clear()
+        puzzles.shaky.clear()
         scope.launch {
             room.swap(file)
             // The physics engine takes the new walls in on its next few frames.
@@ -330,6 +339,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         puzzle = p
         flips = p.flips
         used = 0
+        onPlan = true
         rings.forEach { it.remove() }
         rings.clear()
         for (r in p.rings) rings.add(Ring(looks, (r.from + r.to) * 0.5f, r.down, world))
@@ -417,6 +427,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
         if (puzzle == null || wait >= 0f) return
         if (flips == 0) return sound.tap(touch, 0.3f)
+        puzzle?.legs?.getOrNull(used).let { leg -> if (leg == null || Vector3.dot(to, leg.down) < 0.97f || (hero!!.at - leg.from).length() > 0.15f) onPlan = false }
         flips--
         sinceTurn = 0f
         used++
@@ -439,6 +450,19 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
             if (Vector3.dot(d, gravity.down) < 0.98f) gravity.turn(d, p.start, p.start)
             drop(letGo)
             lay(p)
+        }
+    }
+
+    /** The player did what the plan says and the room did not. Nobody can win that one, so here is another. */
+    private fun unfair(at: Vector3, why: String) {
+        Log.i(TAG, "UNFAIR level $level turn $used $why, marble ${hero?.at?.s()} planned ${at.s()}")
+        puzzles.shaky.add(at)
+        puzzle = null
+        say = "The room won that one. Here is another"
+        count = ""
+        later(1.8f) {
+            level--
+            next()
         }
     }
 
@@ -647,6 +671,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         }
         pulling = drawn
         if (still > 0.4f && still - dt <= 0.4f) z.legs.getOrNull(used - 1)?.let { Log.i(TAG, "REST ${p.s()} planned ${it.to.s()} off %.3f gap %.3f".format((p - it.to).length(), gap(p))) }
+        if (onPlan && used > 0 && still > 0.4f) z.legs.getOrNull(used - 1)?.let { if ((p - it.to).length() > 0.25f) return unfair(it.to, "rested %.2f off".format((p - it.to).length())) }
         if (still > 0.4f && still - dt <= 0.4f && rings.any { !it.taken } && (p - cupAt).length() < 0.35f) {
             say = "The cup is dark. Through the ring first"
             rings.filter { !it.taken }.forEach { it.call() }
@@ -661,12 +686,14 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (used == 0 && still > 0.5f && (p - z.start).length() > 0.12f) {
             // It did not settle where the plan says. Quietly pick another puzzle.
             Log.i(TAG, "SKIP level $level rested ${p.s()} planned ${z.start.s()}")
+            puzzles.shaky.add(z.start)
             puzzle = null
             level--
             next()
             return
         }
         if (rings.all { it.taken } && ((p - cupAt).length() < 0.05f && fast < 0.5f || still > 0.5f && (p - cupAt).length() < 0.25f) && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
+        else if (onPlan && used == z.best && still > 0.8f) unfair(z.cup.to, "the plan was done and the cup is empty")
         else if (lost || flips == 0 && !gravity.turning && (still > 0.7f || sinceTurn > 9f)) again()
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }

@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Real homes for the game to be tested in, none of them used while making it.
+"""Real homes for the game to be tested in.
 
 They come from ARKitScenes (Apple, 2021): homes scanned with an iPad by people who had nothing to do with this game.
 Its licence allows this use. Nothing from it is in the app or the repo; the scans are fetched into a temporary folder.
 
-Which homes: the first video of each of the first HOMES homes (visit_id) in the set's own validation list, in the
-list's order. Nobody looked at them first, and none is left out, whatever the game makes of it.
+Which homes: one scan, the first, of each home (visit_id) in the set's own validation list, in the list's order.
+Homes 1 to 10 were used on 2026-12-31 to find out why real rooms gave so few puzzles, and the search was changed on them.
+Homes 11 to 20 were the first test, the same evening: 5 gave nothing to play, 2 only one-turn puzzles, 3 longer ones, 25 of 25 solved.
+The game was changed again after that (commit after 7dec54c), so they are spent too.
+Homes 21 to 30 are the test. They were fixed here, and committed, before the game was ever run in them. None is left out.
 
 What is done to a scan: the floor is put at height 0, the player stands on the clearest patch of floor and faces the
 longest way along the walls, and the mesh is thinned to about 30,000 triangles, near what a headset gives.
 
-    uv run --with numpy --with scipy --with fast-simplification game/rooms.py OUTDIR      (game/measure.py calls it)"""
+    uv run --with numpy --with scipy --with fast-simplification game/rooms.py OUTDIR test|spent|tuned      (game/measure.py calls it)"""
 import csv, io, os, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, fast_simplification
 from scipy import ndimage
 
-HOMES = 5
+HOMES = {'tuned': (0, 10), 'spent': (10, 20), 'test': (20, 30)}
 LIST = 'https://github.com/apple/ARKitScenes/raw/main/threedod/3dod_train_val_splits.csv'
 MESH = 'https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/{0}/{0}_3dod_mesh.ply'
 TRIANGLES = 30000
@@ -31,12 +34,12 @@ def get(url):
         raise SystemExit('could not fetch ' + url)
 
 
-def homes():
+def homes(which):
     seen, out = set(), []
     for r in csv.DictReader(io.StringIO(get(LIST).decode())):
         if r['fold'] == 'Validation' and r['visit_id'] not in seen:
             seen.add(r['visit_id']); out.append(r['video_id'])
-    return out[:HOMES]
+    return out[slice(*HOMES[which])]
 
 
 def ply(b):
@@ -110,4 +113,4 @@ def one(vid, out):
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     with ThreadPoolExecutor(5) as pool:
-        for line in pool.map(lambda h: one(h, out), homes()): print(line, flush=True)
+        for line in pool.map(lambda h: one(h, out), homes(sys.argv[2])): print(line, flush=True)
