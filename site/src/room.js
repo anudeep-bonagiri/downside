@@ -49,7 +49,7 @@ function place() {
   metre = Math.max(160, Math.min(W, H) / 3.2);     // the room is about 2.4 m wide on a phone, 3.2 m high on a laptop
   unit = UNIT * metre;
   foot = { x: wide ? W * .56 : E.left + (62 * SIN + 5) * unit, y: H - E.down };   // on a wide screen Tip stands in the right half, clear of the words
-  Object.assign(jar.style, { left: foot.x + 'px', top: foot.y - 62 * unit + 'px', width: 102 * unit + 'px', height: 62 * unit + 'px' });
+  Object.assign(jar.style, { left: foot.x + 'px', top: foot.y - 62 * unit + 'px', width: 102 * unit + 'px', height: 62 * unit + 'px', visibility: 'visible' });   // hidden until now, so it never flashes over the words
 }
 place();
 room.classList.add('fresh');

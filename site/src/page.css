@@ -76,7 +76,7 @@ h1 span { display: block; }
 }
 @media (max-width: 899px) { #room { min-height: 840px; } }
 
-#jar { position: absolute; z-index: 2; overflow: visible; cursor: pointer; transform-origin: 0 100%; rotate: -48deg; }
+#jar { visibility: hidden; position: absolute; z-index: 2; overflow: visible; cursor: pointer; transform-origin: 0 100%; rotate: -48deg; }
 #jar .streak { fill: none; stroke: var(--wall); stroke-width: 2.6; stroke-linecap: round; }
 #jar .glass { fill: var(--glass); stroke: var(--ink); stroke-width: 3; }
 #jar .label { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
