@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Downside: pinch any wall and it becomes the floor</title>
+<meta name="description" content="A gravity puzzle played in the room you are sitting in, for PICO OS 6. Press a wall and fifty marbles fall onto it.">
+<meta name="theme-color" content="#F4D9C6">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/src/page.css">
+</head>
+<body>
+<main>
+  <section id="room" aria-label="A room with fifty marbles in it">
+    <canvas id="marbles" aria-hidden="true"></canvas>
+    <button class="wall" data-way="up" aria-label="Make the ceiling the floor"></button>
+    <button class="wall" data-way="left" aria-label="Make the left wall the floor"></button>
+    <button class="wall" data-way="right" aria-label="Make the right wall the floor"></button>
+    <button class="wall" data-way="down" aria-label="Make the floor the floor again"></button>
+    <div class="say">
+      <h1>Press a wall. It becomes the floor.</h1>
+      <p id="now" aria-live="polite">Downside is this game, in your own room, for PICO headsets.</p>
+      <button id="tip">Tip the room</button>
+    </div>
+  </section>
+
+  <section class="clip">
+    <video src="/pour.mp4" poster="/pour.jpg" muted loop playsinline controls preload="none" aria-label="Game footage: fifty marbles pour into a bedroom and pile up on the wall that was pinched"></video>
+    <p>The game itself, recorded in the PICO emulator.</p>
+  </section>
+
+  <details>
+    <summary>How the game works</summary>
+    <ol>
+      <li>The PICO Spatial SDK scans your room into a mesh. The game casts rays from your head and groups the hits into big flat faces.</li>
+      <li>It sweeps a marble-sized ball along every possible fall and searches for a puzzle that takes the wanted number of turns. So each puzzle has an answer before you see it.</li>
+      <li>You look at a surface and pinch. Gravity in the physics world turns to point into it, at 1.62 metres per second squared, about the pull on the Moon.</li>
+      <li>The marble goes through the ring, which lights the cup, and then into the cup. Every third puzzle, fifty marbles pour in.</li>
+    </ol>
+    <p>The marbles on this page use the game's own pull, marble size and count.</p>
+    <p>It has only been run in the PICO emulator so far, not on a headset.</p>
+  </details>
+</main>
+<script type="module" src="/src/room.js"></script>
+</body>
+</html>
