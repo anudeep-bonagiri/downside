@@ -20,13 +20,13 @@ import com.pico.spatial.core.math.Vector3
 const val HERO = 0.09f
 
 /** A body that is already simulating cannot be moved, so every drop makes a new marble. */
-fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean = false, push: Vector3 = Vector3.ZERO): Entity =
+fun marble(look: Material, at: Vector3, r: Float = HERO, touchesOthers: Boolean = false, push: Vector3 = Vector3.ZERO, held: Boolean = false): Entity =
     ModelEntity(MeshResource.createSphere(r), look).apply {
         setName(if (touchesOthers) "Spill" else "Marble")
         val mass = massOf(r)
         val i = 0.4f * mass * r * r
         components.set(
-            RigidBodyComponent(MassProperties(mass, Vector3(i, i, i)), RigidBodyMode.DYNAMIC).apply {
+            RigidBodyComponent(MassProperties(mass, Vector3(i, i, i)), if (held) RigidBodyMode.KINEMATIC else RigidBodyMode.DYNAMIC).apply {
                 collisionDetectionMode = CollisionDetectionMode.CONTINUOUS
                 angularDamping = 2.5f
                 linearDamping = 0.05f
