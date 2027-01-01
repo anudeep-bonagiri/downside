@@ -261,3 +261,13 @@ FAIL bedroom_day: 0 puzzles in a row solved in 60 s at triple speed with the pla
 PASS real gaze and pinch solves level 1: TURN 1 to (0.00,1.00,0.00) at (1.25,3.69,-3.87) marble (1.22,0.48,-3.6
 FAIL a marble in the cup without the ring is told why: puzzle 2
 ```
+
+## 2027-01-01 01:20 PASS command: `python3 game/prove.py`
+Commit: 6f79b37
+Exit 0 in 114 s
+```
+PASS livingroom_day: 5 puzzles in a row solved in 29 s at triple speed with the planned answer, 0 failed, landings at most 1.0 cm off plan and 1.0 cm off the surface, 1 pours of 50, frame rate 49 to 58, 5 different of 5, without a ring after the first: 0
+PASS bedroom_day: 5 puzzles in a row solved in 31 s at triple speed with the planned answer, 0 failed, landings at most 2.1 cm off plan and 0.7 cm off the surface, 1 pours of 50, frame rate 49 to 58, 5 different of 5, without a ring after the first: 0
+PASS real gaze and pinch solves level 1: TURN 1 to (-0.03,0.00,-1.00) at (1.91,0.48,-4.59) marble (1.95,0.48,-3
+PASS a marble in the cup without the ring is told why: puzzle 2
+```
