@@ -3,7 +3,7 @@
 
 1. Ten homes the game had never been run in (game/rooms.py says which and why), and the emulator's museum, which was used on
    Dec 23 to make the game work in big spaces and is marked as tuned.
-   In each room the game plays its own planned answers for five puzzles at triple speed. A puzzle counts as solved only if
+   In each room the game plays its own planned answers for six puzzles at triple speed. A puzzle counts as solved only if
    the marble went in the cup without the puzzle having to start again. One that did not finish in time is not solved.
 2. The obvious move: one pinch straight at the surface the cup is on. How many puzzles does it win?
    Before: the rule as first written, only a cup, on the farthest surface the marble can reach in one or two turns.
@@ -11,12 +11,27 @@
    takes one turn on purpose, to teach the pinch, and it is counted. So is every one-turn puzzle the game falls back to.
    The first six puzzles, twice over, in each home that gives any. Worked out with the game's own fall search, not played.
    How many homes gave no puzzle, or only one-turn ones, goes in the same sentence or the next.
-The rules above were committed before the first run. About seven minutes: one emulator can only play one room at a time.
-`--tuned` plays the ten homes the search was changed on, and only prints. `--words` writes the sentences again."""
+3. The player with no plan. From the third puzzle on, the first try at each puzzle is made by a player who works nothing out
+   (`guess` in Game.kt), with the same turns as anybody. At each rest it pinches the light if one is lit; if not, the face that
+   carries the marble through a ring it still needs; if none does, the face the cup is on; and if the marble is on that one
+   already, any other face in view. After a lost first try the game plays its own answer to the same puzzle.
+The rules above were committed before the first run.
+
+PASS MARK for number 3, written on 2026-12-31 before the change it judges. The reason a fresh judge gave for this entry
+losing: the game lights the spot to pinch before every turn, so nobody ever has to work anything out. It is gone only if, in
+homes 21 to 30, in one run, all three hold:
+  a. the player with no plan wins at most 1 in 3 of the puzzles from the third on that need two turns or more;
+  b. the game's own answer wins at least 95% of the puzzles it is played on;
+  c. at least 6 of the 10 homes still give puzzles that need more than one turn.
+The change is tried out on homes 1 to 20 only. If one of the three fails, the old game stays and this file says so.
+
+About ten minutes: one emulator can only play one room at a time. `--tuned` and `--spent` play homes 1 to 10 and 11 to 20, which
+the search was changed on, and only print; scan numbers after it play just those. `--old FILE` writes a run of an earlier game
+to FILE. `--words` writes the sentences again."""
 import json, os, re, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); APP = 'com.downside.game'
 SERIAL = os.environ.get('DOWNSIDE_SERIAL', 'emulator-5554'); A = [os.path.expanduser('~/Library/Android/sdk/platform-tools/adb'), '-s', SERIAL]
-PUZZLES, ROUNDS = 5, 2
+PUZZLES, ROUNDS = 6, 2
 
 
 def adb(*a, **k): return subprocess.run(A + list(a), capture_output=True, text=True, **k).stdout
@@ -36,32 +51,48 @@ def launch(room):
 
 
 def play(name, tuned):
-    """Five puzzles in the room the game is in now. Returns the row for the file and the counts of the obvious move."""
+    """Six puzzles in the room the game is in now. Returns the row for the file and the counts of the obvious move."""
     if not until('LEVEL 1 ', 20): return {'tuned': tuned, 'puzzles': 0, 'solved': 0, 'max_off_cm': 0, 'min_fps': 0, 'note': 'no puzzle found: ' + (lines('NO PUZZLE') or ['nothing in the log'])[0][:160]}, None
     tell('--ei', 'compare', str(ROUNDS)); until('OBVIOUS', 90)
     m = re.search(r'first (\d+) of (\d+) now (\d+) of (\d+)', (lines('OBVIOUS') or [''])[0]); counts = [int(x) for x in m.groups()] if m else None
-    frames = len(lines('FPS')); tell('--ez', 'auto', 'true', '--ef', 'tempo', '3'); until(f'HOME level {PUZZLES} ', 75)
-    L = log(); tell('--ez', 'auto', 'false', '--ef', 'tempo', '1'); done, bad, going = [], False, False
-    for l in L:
-        if l.startswith('LEVEL'):
-            if going: done.append(False)
-            bad, going = False, True
-        elif l.startswith('SKIP'): going = False      # the marble did not settle, so another puzzle was made before the first turn. Counted below
-        elif l.startswith('AGAIN'): bad = True
-        elif l.startswith('UNFAIR'): done.append(False); going = False    # the plan was followed and failed, and the game gave another
-        elif l.startswith('HOME'): done.append(not bad); going = False
-    if going and len(done) < PUZZLES: done.append(False)
-    done = done[:PUZZLES]
+    frames = len(lines('FPS')); tell('--ez', 'auto', 'true', '--ez', 'plain', 'true', '--ef', 'tempo', '3'); until(f'HOME level {PUZZLES} ', 100)
+    L = log(); tell('--ez', 'auto', 'false', '--ef', 'tempo', '1'); all_ = tries(L)
     off = [float(re.search(r'off (-?[\d.]+)', l)[1]) * 100 for l in L if l.startswith('REST')]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')][frames + 1:]
-    best = [int(re.search(r'best (\d+)', l)[1]) for l in L if l.startswith('LEVEL')]
-    return {'tuned': tuned, 'puzzles': len(done), 'only_one_turn': max(best) == 1, 'solved': sum(done), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L)}, counts
+    best = [z['best'] for z in all_]; own = [z['own'] for z in all_ if z['own'] is not None]; free = [z for z in all_ if z['guess'] is not None and z['best'] > 1]
+    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best) == 1, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
+            'no_plan': {'won': sum(z['guess'] for z in free), 'of': len(free), 'one_turn_puzzles_left_out': sum(z['guess'] is not None and z['best'] == 1 for z in all_), 'by_the_light': sum(z['light'] for z in free), 'same_answer_as_the_one_before': sum(a['answer'] == b['answer'] for a, b in zip(all_, all_[1:]) if b in free)}}, counts
+
+
+def tries(L):
+    """What became of each puzzle. own: the game's own answer won (None: never played). guess: the player with no plan won (None: a lesson, it did not play)."""
+    out = []; z = None
+    for l in L:
+        if l.startswith('LEVEL'): z = {'n': int(l.split()[1]), 'best': int(re.search(r'best (\d+)', l)[1]), 'answer': re.search(r'answer (.*?) via', l)[1], 'own': False, 'guess': None, 'light': False, 'over': False}; out.append(z)
+        elif z is None or z['over']: continue
+        elif l.startswith('GUESS'): z['guess'] = False; z['light'] |= ' light ' in l
+        elif l.startswith('SKIP'): out.remove(z); z = None      # the marble did not settle, so another puzzle was made before the first turn. Counted apart
+        elif l.startswith('AGAIN'): z['lost'] = z.get('lost', 0) + 1; z['over'] = z['lost'] > (z['guess'] is not None)
+        elif l.startswith('UNFAIR'): z['over'] = True           # the plan was followed and failed, and the game gave another
+        elif l.startswith('HOME'):
+            z['over'] = True
+            if z['guess'] is not None and not z.get('lost'): z['guess'], z['own'] = True, None
+            else: z['own'] = True
+    return [q for q in out if q['n'] <= PUZZLES and (q['over'] or q is not out[-1] or q.get('lost') is not None or q['n'] < 3)]
+
+
+def mark(rooms):
+    """The pass mark for the player with no plan, counted."""
+    won, of = (sum(v.get('no_plan', {}).get(k, 0) for v in rooms.values()) for k in ('won', 'of')); own, n = sum(v['solved'] for v in rooms.values()), sum(v['puzzles'] for v in rooms.values())
+    longer = sum(v['puzzles'] > 0 and not v.get('only_one_turn') for v in rooms.values())
+    return {'won': won, 'of': of, 'own_answer_won': own, 'own_answer_played': n, 'homes_with_longer_puzzles': longer, 'homes': len(rooms),
+            'passed': bool(of) and won * 3 <= of and own >= .95 * n and longer >= 6}
 
 
 def main():
     if adb('get-state').strip() != 'device': sys.exit('no emulator. Start it: pico-cli emulator start --avd downside')
     apk = os.path.join(HERE, 'app/build/outputs/apk/debug/app-debug.apk')
     if 'Success' not in adb('install', '-r', '-g', apk): adb('uninstall', APP); assert 'Success' in adb('install', '-g', apk), 'the debug build did not install'
-    which = 'tuned' if '--tuned' in sys.argv else 'test'; folder = os.path.join(tempfile.gettempdir(), 'downside-rooms', which)
+    which = 'tuned' if '--tuned' in sys.argv else 'spent' if '--spent' in sys.argv else 'test'; folder = os.path.join(tempfile.gettempdir(), 'downside-rooms', which)
     subprocess.run(['uv', 'run', '-q', '--no-project', '--with', 'numpy', '--with', 'scipy', '--with', 'fast-simplification', os.path.join(HERE, 'rooms.py'), folder, which], check=True)
     rooms, total = {}, [0, 0, 0, 0]; only = [a for a in sys.argv[1:] if a.isdigit()]
     if which == 'test': launch('museum_day'); rooms['museum_day'], _ = play('museum_day', True); print('museum_day', rooms['museum_day'], flush=True)
@@ -69,11 +100,13 @@ def main():
     for f in sorted(x for x in os.listdir(folder) if x.endswith('.room') and (which == 'test' or not only or x[:-5] in only)):
         name = 'home_' + f[:-5]; adb('push', os.path.join(folder, f), '/data/local/tmp/' + f); adb('shell', f'run-as {APP} sh -c "mkdir -p files; cat /data/local/tmp/{f} > files/{f}"; rm /data/local/tmp/{f}')
         adb('logcat', '-c'); tell('--es', 'room', f)
-        if not until('READY', 25): rooms[name] = {'tuned': which == 'tuned', 'puzzles': 0, 'solved': 0, 'max_off_cm': 0, 'min_fps': 0, 'note': 'the game never read the room'}; continue
-        rooms[name], c = play(name, which == 'tuned'); total = [x + y for x, y in zip(total, c or [0] * 4)]; print(name, rooms[name], 'obvious', c, flush=True)
+        if not until('READY', 25): rooms[name] = {'tuned': which != 'test', 'puzzles': 0, 'solved': 0, 'max_off_cm': 0, 'min_fps': 0, 'note': 'the game never read the room'}; continue
+        rooms[name], c = play(name, which != 'test'); total = [x + y for x, y in zip(total, c or [0] * 4)]; print(name, rooms[name], 'obvious', c, flush=True)
     adb('shell', f'run-as {APP} sh -c "rm -f files/*.room"')
-    if which == 'tuned': return print('obvious: first rule', total[:2], 'now', total[2:])
+    if which != 'test': return print('obvious: first rule', total[:2], 'now', total[2:], '|', mark(rooms))
     commit = subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%h', '--', 'game/app'], capture_output=True, text=True).stdout.strip()
+    if '--old' in sys.argv:
+        new = {k: v for k, v in rooms.items() if not v['tuned']}; json.dump({'commit': commit, 'rooms': rooms, 'no_plan': mark(new)}, open(sys.argv[sys.argv.index('--old') + 1], 'w'), indent=1); return print(mark(new))
     write(commit, rooms, *total)
 
 

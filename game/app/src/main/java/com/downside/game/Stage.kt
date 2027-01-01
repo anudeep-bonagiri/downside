@@ -95,7 +95,7 @@ fun Stage() {
                     val x = i.getFloatExtra("x", 0.5f)
                     val y = i.getFloatExtra("y", 0.5f)
                     val dir = pose.rotation.rotateVector(Vector3((x - .5f) * 1.6f, (.5f - y) * 1.6f, -1f))
-                    if (i.hasExtra("room")) game?.move(java.io.File(context.filesDir, i.getStringExtra("room")!!)) else if (i.hasExtra("compare")) game?.compare(i.getIntExtra("compare", 3)) else if (i.hasExtra("reveal")) game?.reveal(i.getStringExtra("reveal") ?: "falls") else if (i.hasExtra("cheat")) game?.cheat() else if (i.hasExtra("auto")) game?.let { it.auto = i.getBooleanExtra("auto", false); it.gravity.tempo = i.getFloatExtra("tempo", 1f) } else game?.pinch(pose.position + dir)
+                    if (i.hasExtra("room")) game?.move(java.io.File(context.filesDir, i.getStringExtra("room")!!)) else if (i.hasExtra("compare")) game?.compare(i.getIntExtra("compare", 3)) else if (i.hasExtra("reveal")) game?.reveal(i.getStringExtra("reveal") ?: "falls") else if (i.hasExtra("cheat")) game?.cheat() else if (i.hasExtra("auto")) game?.let { it.auto = i.getBooleanExtra("auto", false); it.plain = i.getBooleanExtra("plain", false); it.gravity.tempo = i.getFloatExtra("tempo", 1f) } else game?.pinch(pose.position + dir)
                 }
             }
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)

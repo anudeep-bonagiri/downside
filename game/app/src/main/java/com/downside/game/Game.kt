@@ -112,6 +112,37 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
     /** Test hook: play the known answer. */
     var auto = false
 
+    /**
+     * Test hook, with [auto]: from the third puzzle on, the first try is made by a player who plans nothing. See game/measure.py.
+     * It pinches the light if one is lit. If not, the face that carries the marble through a ring it still needs.
+     * If there is none, the face the cup is on. If the marble is already on that one, any other face in view.
+     */
+    var plain = false
+    /** How often the player has run out of turns on this puzzle. */
+    private var tries = 0
+    /** The faces with a spot in view to pinch. */
+    private var faces = emptyList<Vector3>()
+    /** The spot that is lit right now, if any. */
+    private var lit: Vector3? = null
+    private val guessing
+        get() = auto && plain && level >= 3 && tries == 0
+
+    private fun guess(p: Vector3, z: Puzzle) {
+        if (flips == 0) return
+        val from = puzzles.loose(p, ways, z.off)
+        val can = faces.filter { Vector3.dot(it, gravity.down) < 0.95f }
+        fun end(d: Vector3) = from + d * (room.sweep(from, d) ?: 0f)
+        val rung = can.maxByOrNull { d -> rings.count { !it.taken && near(from, end(d), it.at) < RING } }?.takeIf { d -> rings.any { !it.taken && near(from, end(d), it.at) < RING } }
+        val (why, d) = when {
+            lit != null -> "light" to z.legs[used].down
+            rung != null -> "ring" to rung
+            Vector3.dot(z.cup.down, gravity.down) < 0.95f -> "cup" to z.cup.down
+            else -> "any" to (can.randomOrNull() ?: return)
+        }
+        Log.i(TAG, "GUESS level $level turn ${used + 1} $why ${d.s()}")
+        turn(d, end(d) + d * HERO)
+    }
+
     var say by mutableStateOf("Looking at your room")
         private set
     var count by mutableStateOf("")
@@ -237,6 +268,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
                 return@launch
             }
             level++
+            tries = 0
+            faces = ways.filter { w -> !open[w].isNullOrEmpty() || p.legs.any { Vector3.dot(it.down, w) > 0.98f } }
             recent.addFirst(Leg(p.start, p.cup.to, p.legs.first().down))
             while (recent.size > 4) recent.removeLast()
             letGo = let
@@ -444,6 +477,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         val p = puzzle ?: return
         say = if (rings.any { !it.taken }) "The ring comes first. From the top." else "Out of turns. From the top."
         count = ""
+        tries++
         Log.i(TAG, "AGAIN level $level marble ${hero?.at?.s()} cup ${cupAt.s()} rings ${rings.map { it.taken }}")
         later(1.4f) {
             val d = p.startDown
@@ -479,7 +513,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         sound.play("home", p.cup.to, 1f)
         say = if (used <= p.best) "In the cup, in $used ${if (used == 1) "turn" else "turns"}" else "In the cup. It can be done in ${p.best}."
         count = ""
-        Log.i(TAG, "HOME level $level used $used best ${p.best}")
+        Log.i(TAG, "HOME level $level used $used best ${p.best} try ${tries + 1}")
         if (level % POUR_EVERY == 0) {
             later(1.8f) {
                 // Back to the real floor first, so the shower falls in front of the player and not behind.
@@ -645,7 +679,8 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         // The player may have moved since the spots were chosen. Choose again from where they are now.
         aimAge += dt
         if (ready && aimAge > 0.5f && ((eye - aimEye).length() > 0.15f || Vector3.dot(ahead, aimAhead) < 0.985f)) puzzle?.let { aim(it) }
-        mark.tick(dt, if (ready && wait < 0f) aims.getOrNull(used) else null, eye, teaching)
+        lit = if (ready && wait < 0f) aims.getOrNull(used) else null
+        mark.tick(dt, lit, eye, teaching)
         val z = puzzle ?: return
         if (wait >= 0f) return
         still = if (fast < 0.02f && !gravity.turning) still + dt else 0f
@@ -695,6 +730,7 @@ class Game(bundle: AssetBundle, private val scope: CoroutineScope) {
         if (rings.all { it.taken } && ((p - cupAt).length() < 0.05f && fast < 0.5f || still > 0.5f && (p - cupAt).length() < 0.25f) && Vector3.dot(gravity.down, z.cup.down) > 0.95f) home()
         else if (onPlan && used == z.best && still > 0.8f) unfair(z.cup.to, "the plan was done and the cup is empty")
         else if (lost || flips == 0 && !gravity.turning && (still > 0.7f || sinceTurn > 9f)) again()
+        else if (guessing && still > 0.5f) guess(p, z)
         else if (auto && still > 0.5f) z.legs.getOrNull(used)?.let { turn(it.down, it.to + it.down * HERO) } ?: again()
     }
 
