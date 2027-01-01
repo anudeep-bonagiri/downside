@@ -24,23 +24,11 @@ const val OFF_WALL = 0.010f
 /** The same for a rough wall, where a bump would stop a marble that hugs it. Only when the smaller step finds no full puzzle. */
 const val OFF_ROUGH = 0.030f
 
-/** The most often a player who plans nothing may win a puzzle that is meant to be worked out. */
-const val LUCK = 0.25f
-
-/** A puzzle that is [hard] is one to work out: nothing shows the way on the first try, and there is one turn to spare, not two. */
-class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3, val off: Float = OFF_WALL, val hard: Boolean = false) {
+class Puzzle(val legs: List<Leg>, val rings: List<Leg>, val startDown: Vector3, val off: Float = OFF_WALL) {
     val start = legs.first().from
     val cup = legs.last()
     val best = legs.size
-    val flips = legs.size + if (hard) 1 else 2
-}
-
-/** How near the way from [a] to [b] comes to [c]. */
-fun near(a: Vector3, b: Vector3, c: Vector3): Float {
-    val ab = b - a
-    val l = Vector3.dot(ab, ab)
-    val t = if (l < 1e-9f) 0f else (Vector3.dot(c - a, ab) / l).coerceIn(0f, 1f)
-    return (a + ab * t - c).length()
+    val flips = legs.size + 2
 }
 
 /**
@@ -227,51 +215,6 @@ class Puzzles(private val room: Room) {
         }
     }
 
-    /**
-     * Where a marble let go at [from] may stop: where a whole ball first touches something and, when its middle is clear of
-     * that edge, where it gets to if it slips past. Real marbles do both. The farthest is last.
-     */
-    fun ends(from: Vector3, d: Vector3): List<Vector3> {
-        val ball = room.sweep(from, d) ?: 0f
-        val middle = (room.cast(from, d)?.distance ?: 0f) - HERO
-        return listOf(from + d * ball) + if (middle > ball + 0.03f) listOf(from + d * middle) else emptyList()
-    }
-
-    /**
-     * How often a player who plans nothing wins [p] before the turns run out. It pinches the face that carries the marble
-     * through a ring it still needs; if none does, the face the cup is on; if the marble is on that one, any other in [faces].
-     */
-    fun luck(p: Puzzle, ways: List<Vector3>, faces: List<Vector3>): Float {
-        val hoops = p.rings.map { (it.from + it.to) * 0.5f }
-        val all = (1 shl hoops.size) - 1
-        val known = HashMap<String, Float>()
-        fun go(at: Vector3, down: Vector3, got: Int, left: Int): Float {
-            if (left == 0) return 0f
-            return known.getOrPut("${at.s()}${down.s()}$got $left") {
-                val from = loose(at, ways, p.off)
-                val can = faces.filter { Vector3.dot(it, down) < 0.95f }
-                val ends = can.map { ends(from, it) }
-                val gets = ends.map { e -> hoops.indices.filter { got shr it and 1 == 0 && near(from, e.last(), hoops[it]) < RING }.sumOf { 1 shl it } }
-                val most = can.indices.maxByOrNull { gets[it].countOneBits() } ?: return@getOrPut 0f
-                val cup = can.indexOfFirst { Vector3.dot(it, p.cup.down) > 0.95f }
-                val moves = if (gets[most] != 0) listOf(most) else if (cup >= 0) listOf(cup) else can.indices.toList()
-                moves.map { i ->
-                    // Where the marble may stop or may slip past, take the one that is luckier for the player.
-                    ends[i].maxOf { end ->
-                        val now = got or hoops.indices.filter { near(from, end, hoops[it]) < RING }.sumOf { 1 shl it }
-                        if (now == all && i == cup && (end - p.cup.to).length() < CATCH) 1f else go(end, can[i], now, left - 1)
-                    }
-                }.average().toFloat()
-            }
-        }
-        return go(p.start, p.startDown, 0, p.flips)
-    }
-
-    /** The puzzle [find] liked best among those it had to turn down because no planning wins them too often. */
-    var spare: Pair<Vector3, Puzzle>? = null
-    /** How often no planning wins [spare]. */
-    var least = 1f
-
     /** Every place the marble can reach in exactly [turns] falls, and in no fewer square ones. */
     private fun reach(from: Vector3, down: Vector3, eye: Vector3, ways: List<Vector3>, turns: Int, far: Float): List<Spot> {
         val reached = arrayListOf(from)
@@ -347,11 +290,9 @@ class Puzzles(private val room: Room) {
         ((Vector3.dot((p - eye).normalize(), ahead) - 0.80f) / 0.14f).coerceIn(0f, 1f)
 
     /** The best puzzle over many starting places: exact number of turns, everything where it can be seen. */
-    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int, fresh: Boolean, hard: List<Vector3>? = null, last: List<Vector3> = emptyList()): Pair<Vector3, Puzzle>? {
+    suspend fun find(eye: Vector3, ahead: Vector3, down: Vector3, ways: List<Vector3>, turns: Int, rings: Int, avoid: List<Leg>, far: Float, inView: Int, fresh: Boolean): Pair<Vector3, Puzzle>? {
         var best: Pair<Vector3, Puzzle>? = null
         var top = -99f
-        least = 1f
-        spare = null
         val words = (Vector3(ahead.x, 0f, ahead.z).normalize() * 1.5f - Vector3(0f, WORDS_LOW, 0f)).normalize()
         for (let in starts(eye, ahead, down)) {
             yield()
@@ -362,8 +303,7 @@ class Puzzles(private val room: Room) {
                 if (fresh && avoid.take(2).any { (it.to - s.at).length() < 0.8f && (it.from - from).length() < 0.6f && Vector3.dot(it.down, s.path.first().down) > 0.95f }) continue
                 if (inView >= 1 && !framed(eye, ahead, s.at) || inView >= 2 && !framed(eye, ahead, from)) continue
                 if (inView >= 3 && !(framed(eye, ahead, s.at, true) && framed(eye, ahead, from, true))) continue
-                // In a lesson the rings mark the way. In a puzzle to work out the first fall has none, so the first turn has to be found.
-                val hoops = (if (hard != null && turns > 1) s.path.drop(1) else s.path.dropLast(1)).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
+                val hoops = s.path.dropLast(1).filter { seen(eye, (it.from + it.to) * 0.5f) }.takeLast(rings)
                 var score = 4f * shown(eye, ahead, s.at) + 2f * shown(eye, ahead, from) + seed.nextFloat() * 0.5f
                 for (h in hoops) score += shown(eye, ahead, (h.from + h.to) * 0.5f) * 1.5f
                 score += hoops.size
@@ -382,20 +322,9 @@ class Puzzles(private val room: Room) {
                     if ((old.from - from).length() < 0.6f) score -= 1.2f * fresh
                     if (Vector3.dot(old.down, s.path.first().down) > 0.95f) score -= 0.8f * fresh
                 }
-                // The answer that won the last puzzle should not win this one.
-                if (s.path.size == last.size && s.path.indices.all { Vector3.dot(s.path[it].down, last[it]) > 0.95f }) score -= 6f
                 if (score > top) {
-                    val p = Puzzle(s.path, hoops, down, off, hard != null)
-                    if (hard != null && turns > 1) {
-                        val luck = if (hoops.isEmpty()) 1f else luck(p, ways, hard)
-                        if (spare == null || luck < least) {
-                            least = luck
-                            spare = let to p
-                        }
-                        if (luck > LUCK) continue
-                    }
                     top = score
-                    best = let to p
+                    best = let to Puzzle(s.path, hoops, down, off)
                 }
             }
         }

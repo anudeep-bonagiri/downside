@@ -57,12 +57,9 @@ def play(name, tuned):
     m = re.search(r'first (\d+) of (\d+) now (\d+) of (\d+)', (lines('OBVIOUS') or [''])[0]); counts = [int(x) for x in m.groups()] if m else None
     frames = len(lines('FPS')); tell('--ez', 'auto', 'true', '--ez', 'plain', 'true', '--ef', 'tempo', '3'); until(f'HOME level {PUZZLES} ', 100)
     L = log(); tell('--ez', 'auto', 'false', '--ef', 'tempo', '1'); all_ = tries(L)
-    if tuned:    # what went wrong, for the homes that may be looked at
-        for i, l in enumerate(L):
-            if l.startswith('UNFAIR'): print('   ', *[q.split(' after ')[0][:330] for q in L[max(0, i - 40):i + 1] if re.match('LEVEL|GUESS|TURN|LAND|REST|OUT|HELD|CRACK|AGAIN|BLOCKED|UNFAIR', q)][-9:], sep='\n    ', flush=True)
-    off = [o for z in all_ for o in z['off']]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')][frames + 1:]
+    off = [float(re.search(r'off (-?[\d.]+)', l)[1]) * 100 for l in L if l.startswith('REST')]; fps = [int(l.split()[1]) for l in L if l.startswith('FPS')][frames + 1:]
     best = [z['best'] for z in all_]; own = [z['own'] for z in all_ if z['own'] is not None]; free = [z for z in all_ if z['guess'] is not None and z['best'] > 1]
-    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best or [0]) < 2, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
+    return {'tuned': tuned, 'puzzles': len(own), 'only_one_turn': max(best) == 1, 'solved': sum(own), 'max_off_cm': round(max(off or [0]), 1), 'min_fps': min(fps or [0]), 'turns_needed': best, 'swapped_as_unfair': sum(l.startswith('UNFAIR') for l in L), 'planned_again_before_the_first_turn': sum(l.startswith('SKIP') for l in L),
             'no_plan': {'won': sum(z['guess'] for z in free), 'of': len(free), 'one_turn_puzzles_left_out': sum(z['guess'] is not None and z['best'] == 1 for z in all_), 'by_the_light': sum(z['light'] for z in free), 'same_answer_as_the_one_before': sum(a['answer'] == b['answer'] for a, b in zip(all_, all_[1:]) if b in free)}}, counts
 
 
@@ -70,10 +67,9 @@ def tries(L):
     """What became of each puzzle. own: the game's own answer won (None: never played). guess: the player with no plan won (None: a lesson, it did not play)."""
     out = []; z = None
     for l in L:
-        if l.startswith('LEVEL'): z = {'n': int(l.split()[1]), 'best': int(re.search(r'best (\d+)', l)[1]), 'answer': re.search(r'answer (.*?) via', l)[1], 'own': False, 'guess': None, 'light': False, 'over': False, 'off': []}; out.append(z)
+        if l.startswith('LEVEL'): z = {'n': int(l.split()[1]), 'best': int(re.search(r'best (\d+)', l)[1]), 'answer': re.search(r'answer (.*?) via', l)[1], 'own': False, 'guess': None, 'light': False, 'over': False}; out.append(z)
         elif z is None or z['over']: continue
         elif l.startswith('GUESS'): z['guess'] = False; z['light'] |= ' light ' in l
-        elif l.startswith('REST') and (z['guess'] is None or z.get('lost')): z['off'].append(float(re.search(r'off (-?[\d.]+)', l)[1]) * 100)    # only falls the game planned
         elif l.startswith('SKIP'): out.remove(z); z = None      # the marble did not settle, so another puzzle was made before the first turn. Counted apart
         elif l.startswith('AGAIN'): z['lost'] = z.get('lost', 0) + 1; z['over'] = z['lost'] > (z['guess'] is not None)
         elif l.startswith('UNFAIR'): z['over'] = True           # the plan was followed and failed, and the game gave another
