@@ -19,6 +19,7 @@ for x, y in ((.2, .3), (.8, .3), (.5, .95), (.5, .12), (.3, .6), (.7, .6), (.5, 
 seen.append(f'{len(lines("TURN"))} turns after 10 pinches')
 if until('AGAIN', 25):                                            # 3 out of turns: from the top
     seen.append('game started the puzzle again')
+    tap(.5, .97)                                                  # clears the old gaze: this tap still lands where the last one looked, and no pinch counts while the room resets
     time.sleep(3.5); tap(.5, .97); time.sleep(.6)
     z = level(1); homes = len(lines('HOME'))
     named = z['look'] and screen(z['look'][0])
@@ -28,6 +29,7 @@ if until('AGAIN', 25):                                            # 3 out of tur
     else: bad.append('after the fresh start the planned pinch did not win puzzle 1')
 else: bad.append('out of turns but the puzzle never started again in 25 s')
 adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); time.sleep(2)  # 4 leave and come back
+tap(.517, .589); time.sleep(.7); tap(.517, .589); time.sleep(1.5)  # PICO's own box, "Back to Home", takes every pinch until it is answered: Cancel
 pico('app', 'launch', APP); time.sleep(5)
 turns, levels = len(lines('TURN')), len(lines('LEVEL'))
 tap(.5, .12); time.sleep(.6); tap(.5, .12); time.sleep(.6); tap(.5, .5); time.sleep(.6); tap(.5, .5)
